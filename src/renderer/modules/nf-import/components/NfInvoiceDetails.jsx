@@ -39,6 +39,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
             <div><span>Emissor</span><strong>{show(invoice.issuer)}</strong><small>{show(invoice.issuerCnpj)}</small></div>
             <div><span>Filial destinatária</span><strong>{invoice.destination ? `${invoice.destination.key} — ${invoice.destination.name}` : "Não identificada"}</strong></div>
             <div><span>Emissão</span><strong>{show(invoice.issueDate)}</strong></div>
+            <div><span>Natureza da operação</span><strong>{show(invoice.nature)}</strong></div>
         </div><div className="nf-invoice-totals">{totals.map(([label, value]) => <div key={label}><span>{label}</span><strong>{num(value, 2, 2)}</strong></div>)}</div></div>
         <div className="nf-invoice-items"><table className="nf-invoice-sheet"><colgroup>
             <col className="nf-item-col"/><col className="nf-description-col"/><col className="nf-unit-col"/><col className="nf-quantity-col"/><col className="nf-price-col"/><col className="nf-internal-col"/><col className="nf-total-col"/>
