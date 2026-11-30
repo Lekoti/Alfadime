@@ -27,7 +27,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
     const totals = [["Total produtos", invoice.productTotal], ["Total NF", invoice.total], ["Base ICMS", invoice.icmsBase], ["Valor ICMS", invoice.icmsValue], ["Desconto", invoice.discount], ["IPI", invoice.ipi]];
     const issueCount = invoice.warnings.length + invoice.items.reduce((total, item) => total + item.warnings.length, 0);
     return <section className="nf-invoice nf-invoice-compact" aria-label="Consulta da nota fiscal">
-        <header className="nf-invoice-toolbar"><div><h1>Importação NF</h1><span>{invoice.number ? `NF ${invoice.number} / série ${show(invoice.series)}` : "Consulta do XML"}</span></div>
+        <header className="nf-invoice-toolbar"><div><h1>Importação NF</h1></div>
             <div className="nf-invoice-toolbar-actions">
                 {onImport && <button type="button" disabled={busy} onClick={onImport}>Importar XML</button>}
                 <button type="button" disabled={!purchase?.report} onClick={() => setActiveDialog("report")}>Relatório</button>
@@ -37,6 +37,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
         </header>
         <div className="nf-invoice-overview"><div className="nf-invoice-identity">
             <div><span>Emissor</span><strong>{show(invoice.issuer)}</strong><small>{show(invoice.issuerCnpj)}</small></div>
+            <div><span>NF / série</span><strong>{invoice.number ? `NF ${invoice.number} / série ${show(invoice.series)}` : "—"}</strong></div>
             <div><span>Filial destinatária</span><strong>{invoice.destination ? `${invoice.destination.key} — ${invoice.destination.name}` : "Não identificada"}</strong></div>
             <div><span>Emissão</span><strong>{show(invoice.issueDate)}</strong></div>
             <div><span>Natureza da operação</span><strong>{show(invoice.nature)}</strong></div>
