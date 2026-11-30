@@ -8,7 +8,7 @@ import {
     testImapConnection
 } from '../services/emailApi';
 import { EMAIL_SECURE_MODE_LABELS } from '../constants';
-import '../EmailDispatch.css';
+import '../styles/EmailDispatch.css';
 
 
 function createEmptyForm() {

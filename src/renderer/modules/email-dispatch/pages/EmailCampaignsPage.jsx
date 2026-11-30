@@ -15,7 +15,7 @@ import {
     getCampaignHistory
 } from '../services/emailApi';
 import { EMAIL_STATUS_LABELS } from '../constants';
-import '../EmailDispatch.css';
+import '../styles/EmailDispatch.css';
 
 const DEFAULT_SUBJECT = 'Solicitação de atualização de preços e pendências';
 
