@@ -31,7 +31,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
             <div className="nf-invoice-toolbar-actions">
                 {onImport && <button type="button" disabled={busy} onClick={onImport}>Importar XML</button>}
                 <button type="button" disabled={!purchase?.report} onClick={() => setActiveDialog("report")}>Relatório</button>
-                <button type="button" className={issueCount ? "nf-diagnostic-alert" : ""} onClick={() => setActiveDialog("diagnostic")}>Diagnóstico ({issueCount})</button>
+                <button type="button" className={issueCount ? "nf-diagnostic-alert" : ""} onClick={() => setActiveDialog("diagnostic")}>Pendências ({issueCount})</button>
                 <button type="button" onClick={onClose}>Voltar à lista</button>
             </div>
         </header>
@@ -58,16 +58,31 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
                 <section><h3>Tributos</h3><p>NCM: {show(item.ncm)} · CFOP: {show(item.cfop)} · ICMS: {show(item.icmsGroup)}</p><p>Base ICMS: {num(item.icmsBase, 2, 2)} · alíquota: {num(item.icmsRate, 4, 2)}% · valor: {num(item.icmsValue, 2, 2)}</p><p>ICMS-ST: base {num(item.icmsStBase, 2, 2)} · valor {num(item.icmsStValue, 2, 2)}</p></section>
                 <section><h3>Correspondências e sugestões</h3>{item.matches?.length ? <ul>{item.matches.map((match, i) => <li key={i}>{match.branch === invoice.destination?.key ? "Destino" : "Outra filial"}: {match.branch} · código {show(match.code)} · {show(match.description)}<br/>{match.basis}{!match.active && " · INATIVO"}</li>)}</ul> : <p>Nenhuma correspondência automática por EAN.</p>}<p>Conferir unidade e apresentação no sistema externo.</p></section>
                 <section><h3>Lotes e ANVISA</h3><p>Registro: {show(item.registration)}</p>{item.lots?.length ? <ul>{item.lots.map((lot, i) => <li key={i}>Lote {show(lot.lot)} · qtd. {num(lot.quantity)}<br/>Fabricação: {show(lot.manufacturing)} · validade: {show(lot.expiry)}</li>)}</ul> : <p>Sem lotes informados.</p>}</section>
-                <section><h3>Diagnóstico do item</h3>{item.warnings.length ? <ul>{item.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul> : <p>Sem pendências nas verificações implementadas.</p>}</section>
+                <section><h3>Pendências do item</h3>{item.warnings.length ? <ul>{item.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul> : <p>Sem pendências nas verificações implementadas.</p>}</section>
             </div></td></tr>}</React.Fragment>;
-        })}{!invoice.items.length && <tr><td colSpan={7}>Nenhum item disponível. Consulte o diagnóstico.</td></tr>}</tbody></table></div>
+        })}{!invoice.items.length && <tr><td colSpan={7}>Nenhum item disponível. Consulte as pendências.</td></tr>}</tbody></table></div>
         <NfPurchasePanel key={purchase?.id} invoice={invoice} session={purchase} reportOpen={activeDialog === "report"} onCloseReport={() => setActiveDialog("")} />
-        <NfInfoDialog open={activeDialog === "diagnostic"} title={`Diagnóstico e informações adicionais (${issueCount})`} onClose={() => setActiveDialog("")}>
-            {invoice.folderBranch && <p className="nf-notice">Origem: ComErros / {invoice.folderBranch}. Motivo do sistema externo: {ORIGIN_REASON}</p>}
-            {invoice.warnings.length ? <ul>{invoice.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul> : <p>Sem pendências gerais nas verificações implementadas. Isso não comprova importabilidade no ERP.</p>}
-            <p>Arquivo: {show(invoice.fileName)}</p><p>Natureza da operação: {show(invoice.nature)}</p><p>Itens: {invoice.items.length}</p>
-            <p>Destinatário: {show(invoice.recipient)} · {show(invoice.cnpj)}</p><p className="nf-break">Chave: {show(invoice.accessKey)}</p><p>Protocolo / retorno incluído no XML: {show(invoice.protocol)} · {show(invoice.protocolStatus)} · {show(invoice.protocolReason)}</p>
-            {invoice.additional && <p>{invoice.additional}</p>}<p>As pendências específicas ficam nos detalhes de cada item.</p>
+        <NfInfoDialog open={activeDialog === "diagnostic"} title={`Pendências da NF (${issueCount})`} onClose={() => setActiveDialog("")}>
+            <section>
+                <h3>Situação da NF</h3>
+                {invoice.warnings.length ? <ul>{invoice.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul> : <p>Nenhuma pendência geral detectada nesta NF.</p>}
+                <p className="nf-muted">As pendências específicas de cada produto ficam na tabela: clique no número do item para expandir.</p>
+            </section>
+            <section>
+                <h3>Dados do XML</h3>
+                <p>Arquivo: {show(invoice.fileName)}</p>
+                <p>Natureza da operação: {show(invoice.nature)}</p>
+                <p>Itens: {invoice.items.length}</p>
+                <p>Destinatário: {show(invoice.recipient)} · {show(invoice.cnpj)}</p>
+                <p className="nf-break">Chave: {show(invoice.accessKey)}</p>
+                <p>Protocolo: {show(invoice.protocol)} · {show(invoice.protocolStatus)} · {show(invoice.protocolReason)}</p>
+                {invoice.additional && <p>{invoice.additional}</p>}
+            </section>
+            {invoice.folderBranch && <section>
+                <h3>Origem</h3>
+                <p>Pasta: ComErros / {invoice.folderBranch}</p>
+                <p>Motivo do sistema externo: {ORIGIN_REASON}</p>
+            </section>}
         </NfInfoDialog>
     </section>;
 }
