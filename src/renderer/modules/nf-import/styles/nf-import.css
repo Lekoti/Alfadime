@@ -19,7 +19,7 @@
 .nf-path { overflow-wrap:anywhere; }
 .nf-summary { justify-content:flex-start; margin-top:14px; }
 .nf-summary span { background:white; border:1px solid #e1e5eb; padding:10px 14px; border-radius:6px; }
-.nf-table-wrap { overflow:auto; margin-top:12px; max-height:560px; }
+.nf-table-wrap { margin-top:12px; }
 .nf-page table { border-collapse:collapse; width:100%; font-size:12px; }
 .nf-page th { background:#f0f3f7; text-align:left; position:sticky; top:0; z-index:1; }
 .nf-page td,.nf-page th { padding:10px; border:1px solid #e1e5eb; vertical-align:top; min-width:110px; max-width:360px; overflow-wrap:anywhere; line-height:1.5; }
