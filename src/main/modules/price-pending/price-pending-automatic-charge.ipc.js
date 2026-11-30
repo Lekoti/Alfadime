@@ -10,26 +10,26 @@ function registerPricePendingAutomaticChargeIpc() {
     if (registered) return;
     registered = true;
     ipcMain.handle("price-pending-automatic-charge:get-status", () => {
-        authorization.context().requireModule("price-pending");
-        return service.getStatus();
+        const user = authorization.context().requireModule("price-pending");
+        return service.getStatus(user.id);
     });
     ipcMain.handle("price-pending-automatic-charge:set-enabled", (_event, enabled) => {
         const user = manager();
         if (typeof enabled !== "boolean") throw new Error("Estado de ativação inválido.");
-        return service.setEnabled(enabled, access.name(user));
+        return service.setEnabled(enabled, user.id, access.name(user));
     });
     ipcMain.handle("price-pending-automatic-charge:set-interval", (_event, hours) => {
         const user = manager();
         if (!Number.isInteger(hours) || hours < 1 || hours > 8760) throw new Error("Informe um intervalo inteiro entre 1 e 8.760 horas.");
-        return service.setChargeInterval(hours, access.name(user));
+        return service.setChargeInterval(hours, user.id, access.name(user));
     });
     ipcMain.handle("price-pending-automatic-charge:clear-error", () => {
         const user = manager();
-        return service.clearLastError(access.name(user));
+        return service.clearLastError(user.id, access.name(user));
     });
     ipcMain.handle("price-pending-automatic-charge:run-now", () => {
-        manager();
-        return service.runCharge(true);
+        const user = manager();
+        return service.runCharge(true, user.id);
     });
 }
 module.exports = { registerPricePendingAutomaticChargeIpc };

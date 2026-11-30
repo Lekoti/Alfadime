@@ -1,11 +1,13 @@
 const repository = require("./price-pending-automatic-charge.repository");
 const favoritesService = require("../industry-contacts/contacts-charge-favorites.service");
 const coordination = require("../industry-contacts/contacts-charge-coordination");
+const authHandler = require("../auth/authHandler");
 
 let timer = null;
 let executing = false;
 let stopping = false;
 let activePreview = null;
+let activeUserId = null;
 let cancelRequested = false;
 let lastResult = null;
 let progress = emptyProgress();
@@ -21,10 +23,14 @@ function preparationPercent(preparation) {
     const total = Number(preparation?.total || 0);
     return total > 0 ? Math.min(100, Math.max(0, Math.round(Number(preparation.current || 0) / total * 100))) : 0;
 }
-function buildStatus() {
-    const status = repository.getStatus();
+function sameUser(userId) {
+    return activeUserId !== null && String(userId ?? "") === activeUserId;
+}
+function buildStatus(userId) {
+    const status = repository.getStatus(userId);
+    const mine = executing && sameUser(userId);
     let phase;
-    if (executing) phase = cancelRequested || !status.enabled ? "cancelling" : activePreview ? "sending" : "preparing";
+    if (mine) phase = cancelRequested || !status.enabled ? "cancelling" : activePreview ? "sending" : "preparing";
     else if (status.running) phase = status.recovery_required ? "interrupted" : "external";
     else if (!status.enabled) phase = "disabled";
     else phase = status.next_allowed_ms && Date.now() < status.next_allowed_ms ? "waiting" : "ready";
@@ -44,27 +50,28 @@ function buildStatusText(phase, preparation) {
     if (phase === "cancelling") return "Cancelamento solicitado. A operação atual pode precisar terminar antes da parada.";
     return "";
 }
-function getStatus() { return buildStatus(); }
+function getStatus(userId) { return buildStatus(userId); }
 function requestStop() {
     cancelRequested = true;
     if (activePreview) favoritesService.cancelCharge({ preview_token: activePreview });
 }
-function setEnabled(enabled, actor) {
-    const currentStatus = repository.getStatus();
+function setEnabled(enabled, userId, actor) {
+    const currentStatus = repository.getStatus(userId);
+    const mine = executing && sameUser(userId);
     if (currentStatus.recovery_required) repository.recoverIfExpired(actor);
-    if (enabled && executing) throw new Error("Aguarde a execução atual terminar antes de reativar.");
-    repository.setEnabled(enabled, actor);
-    if (!enabled && executing) requestStop();
-    if (enabled) runCharge(true).catch(error => console.error("[Cobrança automática]", error));
-    return buildStatus();
+    if (enabled && mine) throw new Error("Aguarde a execução atual terminar antes de reativar.");
+    repository.setEnabled(enabled, actor, userId);
+    if (!enabled && mine) requestStop();
+    if (enabled) runCharge(true, userId).catch(error => console.error("[Cobrança automática]", error));
+    return buildStatus(userId);
 }
-function setChargeInterval(hours, actor) {
-    repository.setIntervalHours(hours, actor);
-    return buildStatus();
+function setChargeInterval(hours, userId, actor) {
+    repository.setIntervalHours(hours, actor, userId);
+    return buildStatus(userId);
 }
-function clearLastError(actor) {
-    repository.clearLastError(actor);
-    return buildStatus();
+function clearLastError(userId, actor) {
+    repository.clearLastError(actor, userId);
+    return buildStatus(userId);
 }
 function sampleProgress() {
     if (!activePreview) return;
@@ -77,7 +84,9 @@ function sampleProgress() {
         finishedAt: status.finishedAt || progress.finishedAt
     };
 }
-async function runCharge(manual = false) {
+async function runCharge(manual = false, userId = null) {
+    const uid = userId == null ? "" : String(userId).trim();
+    if (!uid) return { success: false, reason: "no_user" };
     if (executing || stopping) return { success: false, reason: "busy_or_stopping" };
     executing = true;
     cancelRequested = false;
@@ -87,21 +96,22 @@ async function runCharge(manual = false) {
     let result = null;
     let failure = null;
     try {
-        let status = repository.getStatus();
+        let status = repository.getStatus(uid);
         if (status.recovery_required) {
             repository.recoverIfExpired("Sistema");
-            status = repository.getStatus();
+            status = repository.getStatus(uid);
         }
         if (!status.enabled || status.running) return { success: false, reason: "disabled_or_locked" };
         if (!manual && Date.now() < status.next_allowed_ms) return { success: false, reason: "not_due" };
-        owner = repository.tryLock(manual);
+        owner = repository.tryLock(manual, uid);
         if (!owner) return { success: false, reason: "locked" };
+        activeUserId = uid;
         progress = emptyProgress();
         lastResult = null;
         heartbeat = globalThis.setInterval(() => {
             try {
                 if (!repository.heartbeat(owner)) throw new Error("Bloqueio da automação perdido.");
-                if (!repository.getStatus().enabled || stopping) requestStop();
+                if (!repository.isUserEnabled(uid) || stopping) requestStop();
             } catch (error) {
                 failure = error;
                 try { requestStop(); } catch (_) { cancelRequested = true; }
@@ -123,7 +133,7 @@ async function runCharge(manual = false) {
                 try { requestStop(); } catch (_) { cancelRequested = true; }
             }
         }, 1000);
-        if (cancelRequested || stopping || !repository.getStatus().enabled) throw new Error("Automação desativada antes do envio.");
+        if (cancelRequested || stopping || !repository.isUserEnabled(uid)) throw new Error("Automação desativada antes do envio.");
         result = await coordination.automatic(() => favoritesService.sendFavoriteCharge({ preview_token: activePreview }));
         sampleProgress();
         if (failure) throw failure;
@@ -144,11 +154,20 @@ async function runCharge(manual = false) {
             if (owner) repository.finish(owner, result || {}, failure);
         } finally {
             activePreview = null;
+            activeUserId = null;
             executing = false;
         }
     }
 }
-function tick() { runCharge(false).catch(error => console.error("[Cobrança automática]", error)); }
+function currentUserId() {
+    try { return authHandler.getAuthenticatedUser()?.id ?? null; }
+    catch (_) { return null; }
+}
+function tick() {
+    const uid = currentUserId();
+    if (uid == null) return;
+    runCharge(false, uid).catch(error => console.error("[Cobrança automática]", error));
+}
 function start() {
     if (timer) return;
     stopping = false;
