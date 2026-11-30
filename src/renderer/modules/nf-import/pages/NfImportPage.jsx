@@ -8,28 +8,37 @@ import "../styles/nf-import.css";
 
 function diagnosticEntries(row) {
     const entries = [];
+    const items = row.items || [];
+    const destination = row.destination?.key;
+    let missing = 0;
+    let inactive = 0;
+    const otherBranches = new Set();
+    const generalWarnings = new Set();
 
     if (!row.readable) entries.push({ tone: "error", text: "Não foi possível ler o XML." });
 
-    (row.items || []).forEach((item) => {
-        const destination = row.destination?.key;
+    items.forEach((item) => {
         const local = destination ? (item.matches || []).filter((match) => match.branch === destination && match.code && match.isPrimary) : [];
         const others = (item.matches || []).filter((match) => match.branch !== destination && match.code);
 
-        if (!destination) entries.push({ tone: "warning", text: "Filial destinatária não identificada." });
-        else if (!local.length) entries.push({ tone: "error", text: "Sem cadastro do produto na filial destinatária." });
+        if (!destination) generalWarnings.add("Filial destinatária não identificada.");
+        else if (!local.length) missing += 1;
 
-        if (others.length) {
-            const branches = [...new Set(others.map((match) => match.branch))].join(", ");
-            entries.push({ tone: "warning", text: `Produto presente na filial ${branches}.` });
-        }
+        others.forEach((match) => otherBranches.add(match.branch));
+
+        if ((item.matches || []).some((match) => !match.active)) inactive += 1;
 
         item.warnings.forEach((warning) => {
-            if (!/não localizado no destino/i.test(warning)) entries.push({ tone: "warning", text: warning });
+            if (!/não localizado no destino/i.test(warning)) generalWarnings.add(warning);
         });
     });
 
-    row.warnings.forEach((warning) => entries.push({ tone: "warning", text: warning }));
+    if (missing) entries.push({ tone: "error", text: `${missing} produto(s) sem cadastro na filial destinatária.` });
+    if (otherBranches.size) entries.push({ tone: "warning", text: `Produtos com cadastro em outras filiais: ${[...otherBranches].join(", ")}.` });
+    if (inactive) entries.push({ tone: "warning", text: `${inactive} produto(s) com cadastro inativo entre as correspondências.` });
+
+    generalWarnings.forEach((warning) => entries.push({ tone: "warning", text: warning }));
+    row.warnings.forEach((warning) => generalWarnings.add(warning));
 
     return entries;
 }
