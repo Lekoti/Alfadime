@@ -23,6 +23,9 @@
 .nf-page table { border-collapse:collapse; width:100%; font-size:12px; }
 .nf-page th { background:#f0f3f7; text-align:left; position:sticky; top:0; z-index:1; }
 .nf-page td,.nf-page th { padding:10px; border:1px solid #e1e5eb; vertical-align:top; min-width:110px; max-width:360px; overflow-wrap:anywhere; line-height:1.5; }
+.nf-diagnostic-list { margin:0; padding-left:16px; }
+.nf-diagnostic-error { color:#a91f28; font-weight:600; }
+.nf-diagnostic-warning { color:#805b0d; }
 .nf-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
 .nf-facts dt { color:#626c7a; }
 .nf-facts dd { margin:5px 0 0; overflow-wrap:anywhere; }

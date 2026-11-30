@@ -6,6 +6,34 @@ import { BRANCHES } from "../constants/nfImport.constants";
 import NfInvoiceDetails from "../components/NfInvoiceDetails";
 import "../styles/nf-import.css";
 
+function diagnosticEntries(row) {
+    const entries = [];
+
+    if (!row.readable) entries.push({ tone: "error", text: "Não foi possível ler o XML." });
+
+    (row.items || []).forEach((item) => {
+        const destination = row.destination?.key;
+        const local = destination ? (item.matches || []).filter((match) => match.branch === destination && match.code && match.isPrimary) : [];
+        const others = (item.matches || []).filter((match) => match.branch !== destination && match.code);
+
+        if (!destination) entries.push({ tone: "warning", text: "Filial destinatária não identificada." });
+        else if (!local.length) entries.push({ tone: "error", text: "Sem cadastro do produto na filial destinatária." });
+
+        if (others.length) {
+            const branches = [...new Set(others.map((match) => match.branch))].join(", ");
+            entries.push({ tone: "warning", text: `Produto presente na filial ${branches}.` });
+        }
+
+        item.warnings.forEach((warning) => {
+            if (!/não localizado no destino/i.test(warning)) entries.push({ tone: "warning", text: warning });
+        });
+    });
+
+    row.warnings.forEach((warning) => entries.push({ tone: "warning", text: warning }));
+
+    return entries;
+}
+
 export default function NfImportPage() {
     const model = useNfImport();
     const purchase = useNfPurchaseSession(model.selected);
@@ -49,12 +77,13 @@ export default function NfImportPage() {
             <label>Filial da pasta <select value={filters.branch} onChange={(event) => setFilter("branch", event.target.value)}><option value="">Todas</option>{BRANCHES.map((item) => <option key={item.key}>{item.key}</option>)}</select></label>
             <label>Pesquisar <input value={filters.search} onChange={(event) => setFilter("search", event.target.value)} placeholder="Arquivo, NF, emissor ou CNPJ" /></label>
         </div><div className="nf-table-wrap"><table><thead><tr><th>Arquivo</th><th>Pasta / destino</th><th>NF / emissor</th><th>Resumo do diagnóstico</th><th>Consulta</th></tr></thead>
-        <tbody>{rows.map((row) => <tr key={row.id}>
+        <tbody>{rows.map((row) => {
+            const entries = diagnosticEntries(row);
+            return <tr key={row.id}>
             <td>{row.fileName}</td><td>{row.folderBranch} / {row.destination?.key || "Não identificado"}</td><td>{row.number || "—"}<br/>{row.issuer || "—"}</td>
-            <td>{!row.readable ? "Não foi possível ler. " : ""}{row.warnings.join(" • ") || "Sem pendências estruturais detectadas"}<br/>
-                {row.items?.filter((item) => item.warnings.length).length || 0} item(ns) com pendências ou necessidade de conferência</td>
+            <td>{entries.length ? <ul className="nf-diagnostic-list">{entries.map((entry, index) => <li key={index} className={entry.tone === "error" ? "nf-diagnostic-error" : "nf-diagnostic-warning"}>{entry.text}</li>)}</ul> : "Sem pendências estruturais detectadas"}</td>
             <td><button type="button" onClick={() => model.setSelected(row)}>Ver detalhes</button></td>
-        </tr>)}{!rows.length && <tr><td colSpan={5}>Nenhum XML listado. Importe um arquivo ou atualize as pastas.</td></tr>}</tbody></table></div></section>
+        </tr>;})}{!rows.length && <tr><td colSpan={5}>Nenhum XML listado. Importe um arquivo ou atualize as pastas.</td></tr>}</tbody></table></div></section>
 
         <NfInvoiceDetails purchase={purchase} invoice={model.selected} onClose={() => model.setSelected(null)} />
     </main>;
