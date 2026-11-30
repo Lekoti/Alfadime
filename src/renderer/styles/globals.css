@@ -1,4 +1,6 @@
-﻿* {
+﻿@import "./app-base.css";
+
+* {
     box-sizing: border-box;
 }
 
