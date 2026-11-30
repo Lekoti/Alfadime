@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import useModuleState from "../../../hooks/useModuleState";
+import { useModuleState } from "../../../hooks/useModuleState";
 import { nfImportService } from "../services/nfImport.service";
 
 export default function useNfImport() {

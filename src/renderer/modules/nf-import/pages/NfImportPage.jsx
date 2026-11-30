@@ -1,7 +1,7 @@
 import useNfPurchaseSession from "../hooks/useNfPurchaseSession";
 import React from "react";
 import useNfImport from "../hooks/useNfImport";
-import useModuleState from "../../../hooks/useModuleState";
+import { useModuleState } from "../../../hooks/useModuleState";
 import { BRANCHES } from "../constants/nfImport.constants";
 import NfInvoiceDetails from "../components/NfInvoiceDetails";
 import "../styles/nf-import.css";
