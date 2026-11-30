@@ -33,6 +33,13 @@ export default function NfPurchasePanel({ invoice, session, reportOpen = false, 
         } catch (error) { if (alive.current) session.fail(error.message); }
         finally { if (alive.current) setLoading(false); }
     }
+    const sortedGroups = [...session.groups].sort((left, right) => {
+        const leftSuggestion = suggestPurchaseControl({ group: left, report, branch: invoice.destination?.key, blocked: session.blocked });
+        const rightSuggestion = suggestPurchaseControl({ group: right, report, branch: invoice.destination?.key, blocked: session.blocked });
+        const leftName = leftSuggestion.best?.row.description || left.descriptions.join(" / ") || "";
+        const rightName = rightSuggestion.best?.row.description || right.descriptions.join(" / ") || "";
+        return leftName.localeCompare(rightName, "pt-BR", { sensitivity: "base" });
+    });
     return <section className="nf-purchase nf-purchase-compact" aria-label="Consulta dos pedidos de compra">
         <header className="nf-heading"><h3>Pedido de compra — controle sugerido</h3><div className="nf-actions">
             <select value={encoding} onChange={(event) => setEncoding(event.target.value)} aria-label="Codificação do TXT" disabled={loading}>
@@ -53,7 +60,7 @@ export default function NfPurchasePanel({ invoice, session, reportOpen = false, 
             {session.blocked && <p className="nf-error">{session.blocked}</p>}
             <div className="nf-compact-scroll"><table className="nf-control-summary"><colgroup><col className="nf-summary-product"/><col className="nf-summary-quantity"/><col className="nf-summary-quantity"/><col className="nf-summary-code"/><col className="nf-summary-control"/></colgroup>
                 <thead><tr><th scope="col">Produto</th><th scope="col">Quantidade NF</th><th scope="col" title="Saldo da coluna Pendente do TXT">Saldo controle</th><th scope="col">Código produto</th><th scope="col">Controle sugerido</th></tr></thead>
-                <tbody>{session.groups.map((group) => {
+                <tbody>{sortedGroups.map((group) => {
                     const suggestion = suggestPurchaseControl({ group, report, branch: invoice.destination?.key, blocked: session.blocked });
                     const best = suggestion.best, key = `${report.version}-${group.key}`;
                     const product = best?.row.description || group.descriptions.join(" / ");
