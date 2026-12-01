@@ -3,7 +3,17 @@ import {DEFAULT_FILTERS,createDefaultPremises} from "../constants/merchandise-pu
 import {getCachedImport,importMerchandiseFile,setCachedImport} from "../services/merchandiseImport.service";
 import {applyOverrides,computeRows,filterRows,summarizeRows,uniqueSorted,validateManualQuantity} from "../services/merchandiseCalculation.service";
 import {readCommercialPolicies,applyCommercialPolicies} from "../services/merchandisePolicy.service";
-import {loadMerchandiseState,removeMerchandiseState,saveMerchandiseState} from "../services/merchandiseState.service";
+import {
+    loadMerchandiseImport,
+    loadMerchandisePolicy,
+    loadMerchandiseState,
+    removeMerchandiseImport,
+    removeMerchandisePolicy,
+    removeMerchandiseState,
+    saveMerchandiseImport,
+    saveMerchandisePolicy,
+    saveMerchandiseState
+} from "../services/merchandiseState.service";
 
 let cachedPolicySnapshot=null;
 let cachedPolicyError=null;
@@ -18,23 +28,54 @@ function normalizeState(state){
 }
 
 export function useMerchandisePurchases(){
-    const [imported,setImported]=useState(()=>getCachedImport());
+    const [imported,setImported]=useState(()=>{
+        const persisted=loadMerchandiseImport();
+        if(persisted){
+            setCachedImport(persisted);
+            return persisted;
+        }
+        return getCachedImport();
+    });
     const [loading,setLoading]=useState(false);
     const [error,setError]=useState(null);
     const [premises,setPremises]=useState(()=>createDefaultPremises());
     const [filters,setFilters]=useState(DEFAULT_FILTERS);
     const [overrides,setOverrides]=useState({});
-    const [policySnapshot,setPolicySnapshot]=useState(()=>getCachedImport()?cachedPolicySnapshot:null);
+    const [policySnapshot,setPolicySnapshot]=useState(()=>{
+        const persisted=loadMerchandisePolicy();
+        if(persisted){
+            cachedPolicySnapshot=persisted.snapshot;
+            cachedPolicyError=persisted.error;
+            return persisted.snapshot;
+        }
+        return getCachedImport()?cachedPolicySnapshot:null;
+    });
     const [policyLoading,setPolicyLoading]=useState(false);
-    const [policyError,setPolicyError]=useState(()=>getCachedImport()?cachedPolicyError:null);
+    const [policyError,setPolicyError]=useState(()=>{
+        const persisted=loadMerchandisePolicy();
+        if(persisted)return persisted.error;
+        return getCachedImport()?cachedPolicyError:null;
+    });
     const mounted=useRef(true);
     const requestId=useRef(0);
     const busy=useRef(false);
+    const restored=useRef(false);
 
     useEffect(()=>{
         mounted.current=true;
         return ()=>{mounted.current=false;requestId.current+=1;};
     },[]);
+
+    useEffect(()=>{
+        if(restored.current)return;
+        if(!imported?.fileName)return;
+        restored.current=true;
+        const saved=normalizeState(loadMerchandiseState(imported.fileName));
+        const validOverrides=Object.fromEntries(Object.entries(saved.overrides).filter(([,value])=>validateManualQuantity(value)!==undefined));
+        setOverrides(validOverrides);
+        setFilters(saved.filters);
+        setPremises(saved.premises);
+    },[imported]);
 
     useEffect(()=>{
         if(!imported?.fileName)return;
@@ -66,6 +107,8 @@ export function useMerchandisePurchases(){
             setCachedImport(result);
             cachedPolicySnapshot=snapshot;
             cachedPolicyError=warning;
+            saveMerchandiseImport(result);
+            saveMerchandisePolicy(snapshot,warning);
             setImported(result);
             setPolicySnapshot(snapshot);
             setPolicyError(warning);
@@ -88,6 +131,8 @@ export function useMerchandisePurchases(){
     const clearImport=useCallback(()=>{
         requestId.current+=1;
         if(imported?.fileName)removeMerchandiseState(imported.fileName);
+        removeMerchandiseImport();
+        removeMerchandisePolicy();
         setCachedImport(null);
         cachedPolicySnapshot=null;
         cachedPolicyError=null;
