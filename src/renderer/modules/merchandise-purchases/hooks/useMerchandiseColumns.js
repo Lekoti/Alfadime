@@ -53,10 +53,15 @@ export function useMerchandiseColumns(columns){
         });
     }
 
+    function applyPreferences(nextPreferences){
+        setSaved(normalizeColumnPreferences(columns,nextPreferences||{}));
+    }
+
     return {
         preferences,
         visibleColumns,
         toggleColumn,
-        reorderColumn
+        reorderColumn,
+        applyPreferences
     };
 }

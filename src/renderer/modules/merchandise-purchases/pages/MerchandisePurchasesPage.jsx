@@ -4,16 +4,23 @@ import MerchandiseImportPanel from "../components/MerchandiseImportPanel";
 import MerchandisePremises from "../components/MerchandisePremises";
 import MerchandiseCharts from "../components/MerchandiseCharts";
 import MerchandiseTable from "../components/MerchandiseTable";
+import MerchandiseFavorites from "../components/MerchandiseFavorites";
 import {buildColumns} from "../constants/merchandise-purchases.constants";
 import MerchandiseColumnSelector from "../components/MerchandiseColumnSelector";
 import MerchandiseExportDialog from "../components/MerchandiseExportDialog";
 import {useMerchandiseColumns} from "../hooks/useMerchandiseColumns";
 import {createExportSelection} from "../services/merchandiseColumns.service";
+import {
+    deleteMerchandiseFavorite,
+    listMerchandiseFavorites,
+    saveMerchandiseFavorite
+} from "../services/merchandiseFavorites.service";
 import "../styles/merchandise-columns.css";
 import {useMerchandisePurchases} from "../hooks/useMerchandisePurchases";
 import {buildMerchandiseReports} from "../services/merchandiseReport.service";
 import {exportMerchandiseExcel} from "../services/merchandiseExport.service";
 import {useModuleState} from "../../../hooks/useModuleState";
+import useAuth from "../../auth/hooks/useAuth";
 import "../styles/merchandise-purchases.css";
 import "../styles/merchandise-dashboard.css";
 import "../styles/merchandise-policy.css";
@@ -27,6 +34,7 @@ const TABS=[
 ];
 
 export default function MerchandisePurchasesPage(){
+    const {user}=useAuth();
     const {
         imported,loading,error,premises,setPremises,filters,setFilters,options,rows,allRows,setQuantity,importFile,clearImport,policySnapshot,policyLoading,policyError
     }=useMerchandisePurchases();
@@ -44,14 +52,19 @@ export default function MerchandisePurchasesPage(){
     const [exporting,setExporting]=useState(false);
     const [exportError,setExportError]=useState(null);
     const [exportOpen,setExportOpen]=useState(false);
+    const [favorites,setFavorites]=useState([]);
 
     const columns=useMemo(()=>buildColumns(premises.closedMonth,premises.referenceDate),[premises.closedMonth,premises.referenceDate]);
-    const {preferences,visibleColumns,toggleColumn,reorderColumn}=useMerchandiseColumns(columns);
+    const {preferences,visibleColumns,toggleColumn,reorderColumn,applyPreferences}=useMerchandiseColumns(columns);
     const reports=useMemo(()=>buildMerchandiseReports(rows),[rows]);
     const totalPages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));
     const currentPage=Math.min(page,totalPages);
     const pageRows=useMemo(()=>rows.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE),[rows,currentPage]);
     const allSelected=rows.length>0&&rows.every(row=>selectedIds.has(row.id));
+
+    useEffect(()=>{
+        setFavorites(listMerchandiseFavorites(user?.id));
+    },[user?.id]);
 
     useEffect(()=>{
         setInterfaceField("page",1);
@@ -64,6 +77,28 @@ export default function MerchandisePurchasesPage(){
         setInterfaceField("selectedIds",selectedIds.has(id)
             ?selectedIdsArray.filter(item=>item!==id)
             :[...selectedIdsArray,id]);
+    }
+
+    function handleSaveFavorite(name){
+        const favorite=saveMerchandiseFavorite(user?.id,{
+            name,
+            filters,
+            premises,
+            columns:preferences
+        });
+        setFavorites(listMerchandiseFavorites(user?.id));
+        return favorite;
+    }
+
+    function handleApplyFavorite(favorite){
+        setFilters(favorite.filters||{});
+        setPremises(favorite.premises||{});
+        applyPreferences(favorite.columns||{});
+    }
+
+    function handleDeleteFavorite(favoriteId){
+        deleteMerchandiseFavorite(user?.id,favoriteId);
+        setFavorites(listMerchandiseFavorites(user?.id));
     }
 
     async function handleExport(mode){
@@ -94,9 +129,18 @@ export default function MerchandisePurchasesPage(){
         <main className="mp-page mp-dashboard">
             <div className="mp-title-bar">
                 <h1>Compras de Mercadorias</h1>
-                <button className="mp-action-button" disabled={!allRows.length||exporting||loading||policyLoading} onClick={()=>setExportOpen(true)} title="Escolha exportação completa ou conforme a visualização atual.">
-                    {exporting?"Exportando...":"Exportar Excel"}
-                </button>
+                <div className="mp-title-actions">
+                    <MerchandiseFavorites
+                        favorites={favorites}
+                        disabled={loading||policyLoading}
+                        onSave={handleSaveFavorite}
+                        onApply={handleApplyFavorite}
+                        onDelete={handleDeleteFavorite}
+                    />
+                    <button className="mp-action-button" disabled={!allRows.length||exporting||loading||policyLoading} onClick={()=>setExportOpen(true)} title="Escolha exportação completa ou conforme a visualização atual.">
+                        {exporting?"Exportando...":"Exportar Excel"}
+                    </button>
+                </div>
             </div>
 
             {exportOpen&&<MerchandiseExportDialog total={allRows.length} filtered={rows.length} columnCount={columns.length} visibleCount={visibleColumns.length} onChoose={handleExport} onCancel={()=>setExportOpen(false)}/>}
