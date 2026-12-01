@@ -129,18 +129,6 @@ export default function MerchandisePurchasesPage(){
         <main className="mp-page mp-dashboard">
             <div className="mp-title-bar">
                 <h1>Compras de Mercadorias</h1>
-                <div className="mp-title-actions">
-                    <MerchandiseFavorites
-                        favorites={favorites}
-                        disabled={loading||policyLoading}
-                        onSave={handleSaveFavorite}
-                        onApply={handleApplyFavorite}
-                        onDelete={handleDeleteFavorite}
-                    />
-                    <button className="mp-action-button" disabled={!allRows.length||exporting||loading||policyLoading} onClick={()=>setExportOpen(true)} title="Escolha exportação completa ou conforme a visualização atual.">
-                        {exporting?"Exportando...":"Exportar Excel"}
-                    </button>
-                </div>
             </div>
 
             {exportOpen&&<MerchandiseExportDialog total={allRows.length} filtered={rows.length} columnCount={columns.length} visibleCount={visibleColumns.length} onChoose={handleExport} onCancel={()=>setExportOpen(false)}/>}
@@ -172,7 +160,19 @@ export default function MerchandisePurchasesPage(){
                 <section className="mp-card">
                     <div className="mp-card-header">
                         <span>{rows.length.toLocaleString("pt-BR")} produtos filtrados · {selectedIds.size} selecionados</span>
-                        <MerchandiseColumnSelector columns={columns} preferences={preferences} onToggle={toggleColumn} onReorder={reorderColumn}/>
+                        <div className="mp-card-actions">
+                            <MerchandiseFavorites
+                                favorites={favorites}
+                                disabled={loading||policyLoading}
+                                onSave={handleSaveFavorite}
+                                onApply={handleApplyFavorite}
+                                onDelete={handleDeleteFavorite}
+                            />
+                            <button className="mp-action-button" disabled={!allRows.length||exporting||loading||policyLoading} onClick={()=>setExportOpen(true)} title="Escolha exportação completa ou conforme a visualização atual.">
+                                {exporting?"Exportando...":"Exportar Excel"}
+                            </button>
+                            <MerchandiseColumnSelector columns={columns} preferences={preferences} onToggle={toggleColumn} onReorder={reorderColumn}/>
+                        </div>
                     </div>
 
                     <MerchandiseTable rows={pageRows} columns={visibleColumns} selectedIds={selectedIds} allSelected={allSelected} onToggleSelection={toggle} onToggleAll={()=>setInterfaceField("selectedIds",allSelected?[]:rows.map(row=>row.id))} onQuantityChange={setQuantity}/>
