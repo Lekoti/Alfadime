@@ -279,6 +279,16 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
         return task;
     }, [publish, report]);
 
+    const flushPendingEdits = useCallback(async () => {
+        await queueRef.current;
+        const entries = [...journalRef.current.cells.values()];
+        for (const entry of entries) {
+            const row = serverRowsRef.current.find(item => item.id === entry.id);
+            if (row) await saveCell(row, entry.column);
+        }
+        await queueRef.current;
+    }, [saveCell]);
+
     const runExclusive = useCallback(async (allowed, work) => {
         if (!allowed) throw new Error("Você não tem permissão para executar esta operação.");
         if (readOnlyRef.current) throw new Error("Banco em modo somente leitura. Reconecte antes de continuar.");
@@ -294,7 +304,8 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             if (mountedRef.current) setStructuralSaving(false);
         }
     }, [report]);
-    const acceptExternalUpdate = useCallback(payload => {
+    const acceptExternalUpdate = useCallback(async payload => {
+        await flushPendingEdits();
         const permission = permissionsRef.current;
         const allowed = permission.canEditValues && permission.canEditFunction(permission.moduleKey, payload.column);
         return runExclusive(allowed, async () => {
@@ -310,7 +321,7 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             setAllRows(current => current.map(row => row.id === saved.id ? { ...row, ...saved } : row));
             return saved;
         });
-    }, [runExclusive, setAllRows]);
+    }, [flushPendingEdits, runExclusive, setAllRows]);
     const updatePriority = useCallback((row, priority) => runExclusive(
         permissionsRef.current.canEditLaboratory,
         async () => {

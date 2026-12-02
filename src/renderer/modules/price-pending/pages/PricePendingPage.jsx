@@ -92,7 +92,7 @@ export default function PricePendingPage() {
             const message = error?.message || "NÃ£o foi possÃ­vel atualizar a prioridade.";
             rowsState.setError(message);
             return { success: false, error: message };
-        }
+        } finally { window.focus(); }
     }
     async function handleAcceptExternalUpdate(payload) {
         rowsState.setError(""); rowsState.setSuccess("");
@@ -101,7 +101,7 @@ export default function PricePendingPage() {
             rowsState.setSuccess("Proposta externa processada. Valores protegidos foram preservados.");
         } catch (error) {
             rowsState.setError(error?.message || "NÃ£o foi possÃ­vel processar a proposta externa.");
-        }
+        } finally { window.focus(); }
     }
     async function handleExport(selectedColumns) {
         if (!permissions.canExport) { rowsState.setError("Voce nao tem permissao para exportar."); return { cancelled: true }; }
@@ -132,7 +132,7 @@ export default function PricePendingPage() {
                     onFilterUpdatedChange={filters.setFilterUpdated} onFilterOutdatedChange={filters.setFilterOutdated} onFilterBranchChange={filters.setFilterBranch}
                     onNewLaboratoryChange={setNewLaboratory}
                     onAddLaboratory={rowsState.addLaboratory} onClearFilters={filters.clearFilters}
-                    onClose={() => filters.setFiltersPanelOpen(false)} onExport={() => setExportModalOpen(true)}
+                    onClose={() => setShowChargePanel(false) || filters.setFiltersPanelOpen(false)} onExport={() => setExportModalOpen(true)}
                     onRefresh={rowsState.refreshRows} onShowIgnoredFiles={() => setShowIgnoredModal(true)}
                     onShowPolicyIssues={() => setShowPolicyIssuesModal(true)} onReloadPolicyIssues={loadPolicyIssues}
                     onOpenChargePanel={() => setShowChargePanel(true)}

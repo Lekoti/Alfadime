@@ -96,11 +96,14 @@ export default function PricePendingTable({
                                                             onClick={() => {
                                                                 if (window.confirm(
                                                                     `Processar a proposta "${String(proposal.value ?? "")}"?\nOrigem: ${proposal.fileName || "-"}\n\nValores protegidos continuarão preservados.`
-                                                                )) onAcceptExternalUpdate({
-                                                                    id: row.id, column: column.key,
-                                                                    expectedValue: String(row[column.key] ?? ""),
-                                                                    expectedProposal: { ...proposal }
-                                                                });
+                                                                )) {
+                                                                    window.focus();
+                                                                    onAcceptExternalUpdate({
+                                                                        id: row.id, column: column.key,
+                                                                        expectedValue: String(row[column.key] ?? ""),
+                                                                        expectedProposal: { ...proposal }
+                                                                    });
+                                                                }
                                                             }}>Aceitar</button>
                                                     )}
                                                 </div>
