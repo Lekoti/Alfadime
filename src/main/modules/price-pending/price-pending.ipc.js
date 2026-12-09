@@ -90,7 +90,7 @@ function registerPricePendingIpc() {
         const result = cellEdits.acceptExternalUpdate({
             id: id(payload.id), column: payload.column,
             expectedValue: payload.expectedValue, expectedProposal: payload.expectedProposal,
-            expectedVersion: Number(payload.expectedVersion)
+            expectedVersion: Number(payload.expectedVersion), ownerId: String(auth.id)
         });
         const row = auth.projectRow(result.row);
         return result.conflict ? { pricePendingConflict: true, row } : row;
