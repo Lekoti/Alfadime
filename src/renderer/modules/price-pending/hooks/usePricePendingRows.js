@@ -312,7 +312,16 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             if (typeof payload.expectedValue !== "string" || !payload.expectedProposal) {
                 throw new Error("A proposta confirmada não foi informada. Recarregue os dados.");
             }
-            const saved = await window.alfadime.pricePending.acceptExternalUpdate(payload);
+            const cellKey = JSON.stringify([payload.id, payload.column]);
+            const expectedVersion = Number(
+                expectedVersionsRef.current.get(cellKey) ??
+                versionsRef.current.get(cellKey) ??
+                1
+            );
+            const saved = await window.alfadime.pricePending.acceptExternalUpdate({
+                ...payload,
+                expectedVersion
+            });
             if (saved?.pricePendingConflict === true) {
                 if (saved.row?.id === payload.id) setAllRows(rows => rows.map(row => row.id === payload.id ? { ...row, ...saved.row } : row));
                 throw new Error("A célula ou proposta mudou. Confira os dados atualizados antes de aceitar novamente.");
