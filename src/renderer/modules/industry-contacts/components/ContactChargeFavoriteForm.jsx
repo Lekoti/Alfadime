@@ -88,6 +88,77 @@ export default function ContactChargeFavoriteForm({
     }
 
 
+    function toggleAllContacts(checked) {
+        onChange((current) => {
+            const currentRecipients = Array.isArray(current.recipients) ? current.recipients : [];
+            const visibleIds = new Set(
+                filteredContacts.map((contact) => contact.contact_id || contact.id)
+            );
+
+            if (checked) {
+                const existingIds = new Set(
+                    currentRecipients.map((item) => item.contact_id || item.id)
+                );
+                const additions = filteredContacts
+                    .filter((contact) => !existingIds.has(contact.contact_id || contact.id))
+                    .map((contact) => ({
+                        contact_id: contact.contact_id || contact.id,
+                        laboratory_name: contact.laboratory_name,
+                        laboratory_key: contact.laboratory_key,
+                        branch: contact.branch,
+                        email: contact.email
+                    }));
+
+                return {
+                    ...current,
+                    recipients: [...currentRecipients, ...additions]
+                };
+            }
+
+            return {
+                ...current,
+                recipients: currentRecipients.filter(
+                    (item) => !visibleIds.has(item.contact_id || item.id)
+                )
+            };
+        });
+    }
+
+
+    function toggleAllIndustries(checked) {
+        onChange((current) => {
+            const currentIndustries = Array.isArray(current.industries) ? current.industries : [];
+            const visibleCodes = new Set(
+                filteredIndustries.map((industry) => industry.industry_global_code)
+            );
+
+            if (checked) {
+                const existingCodes = new Set(
+                    currentIndustries.map((item) => item.industry_global_code || item.code)
+                );
+                const additions = filteredIndustries
+                    .filter((industry) => !existingCodes.has(industry.industry_global_code))
+                    .map((industry) => ({
+                        industry_global_code: industry.industry_global_code,
+                        industry_name: industry.laboratory_name
+                    }));
+
+                return {
+                    ...current,
+                    industries: [...currentIndustries, ...additions]
+                };
+            }
+
+            return {
+                ...current,
+                industries: currentIndustries.filter(
+                    (item) => !visibleCodes.has(item.industry_global_code || item.code)
+                )
+            };
+        });
+    }
+
+
     function addAttachments(files) {
         const newAttachments = Array.from(files || []).map((file) => ({
             file_name: file.name,
@@ -227,7 +298,7 @@ export default function ContactChargeFavoriteForm({
                     <span>Nome do favorito</span>
                     <input
                         type="text"
-                        value={form.name}
+                        value={form.name || ""}
                         onChange={(event) => updateField("name", event.target.value)}
                         required
                     />
@@ -237,7 +308,7 @@ export default function ContactChargeFavoriteForm({
                 <label>
                     <span>Tipo de cobrança</span>
                     <select
-                        value={form.charge_type}
+                        value={form.charge_type || ""}
                         onChange={(event) => updateField("charge_type", event.target.value)}
                     >
                         {Object.values(CONTACT_CHARGE_TYPES).map((type) => (
@@ -254,7 +325,7 @@ export default function ContactChargeFavoriteForm({
                 <span>Assunto do e-mail</span>
                 <input
                     type="text"
-                    value={form.subject}
+                    value={form.subject || ""}
                     onChange={(event) => updateField("subject", event.target.value)}
                     required
                 />
@@ -264,15 +335,12 @@ export default function ContactChargeFavoriteForm({
             <label>
                 <span>Corpo do e-mail</span>
                 <textarea
-                    value={form.body}
+                    value={form.body || ""}
                     onChange={(event) => updateField("body", event.target.value)}
                     rows={10}
                     required
                 />
             </label>
-
-
-
 
 
             <div className="contacts-charge-attachments">
@@ -334,6 +402,23 @@ export default function ContactChargeFavoriteForm({
                     <h3>Indústrias</h3>
 
 
+                    <label className="contacts-charge-checkbox">
+                        <input
+                            type="checkbox"
+                            checked={
+                                filteredIndustries.length > 0 &&
+                                filteredIndustries.every((industry) =>
+                                    selectedIndustryCodes.has(industry.industry_global_code)
+                                )
+                            }
+                            onChange={(event) => toggleAllIndustries(event.target.checked)}
+                        />
+
+
+                        <span>Selecionar todas as indústrias</span>
+                    </label>
+
+
                     <input
                         type="text"
                         placeholder="Buscar indústria"
@@ -368,6 +453,23 @@ export default function ContactChargeFavoriteForm({
 
                 <div className="contacts-charge-selection-column">
                     <h3>Contatos</h3>
+
+
+                    <label className="contacts-charge-checkbox">
+                        <input
+                            type="checkbox"
+                            checked={
+                                filteredContacts.length > 0 &&
+                                filteredContacts.every((contact) =>
+                                    selectedContactIds.has(contact.contact_id || contact.id)
+                                )
+                            }
+                            onChange={(event) => toggleAllContacts(event.target.checked)}
+                        />
+
+
+                        <span>Selecionar todos os contatos</span>
+                    </label>
 
 
                     <input
@@ -413,7 +515,7 @@ export default function ContactChargeFavoriteForm({
             <label>
                 <span>Observações internas</span>
                 <textarea
-                    value={form.notes}
+                    value={form.notes || ""}
                     onChange={(event) => updateField("notes", event.target.value)}
                     rows={3}
                 />
