@@ -18,6 +18,10 @@ export default function ContactChargeFavoriteForm({
     const [contactSearch, setContactSearch] = useState("");
     const [industrySearch, setIndustrySearch] = useState("");
 
+    const recipients = Array.isArray(form?.recipients) ? form.recipients : [];
+    const safeIndustries = Array.isArray(form?.industries) ? form.industries : [];
+    const safeAttachments = Array.isArray(form?.attachments) ? form.attachments : [];
+
 
     function updateField(field, value) {
         onChange((current) => ({
@@ -30,7 +34,8 @@ export default function ContactChargeFavoriteForm({
     function toggleContact(contact) {
         onChange((current) => {
             const contactId = contact.contact_id || contact.id;
-            const exists = current.recipients.some(
+            const currentRecipients = Array.isArray(current.recipients) ? current.recipients : [];
+            const exists = currentRecipients.some(
                 (item) => (item.contact_id || item.id) === contactId
             );
 
@@ -38,11 +43,11 @@ export default function ContactChargeFavoriteForm({
             return {
                 ...current,
                 recipients: exists
-                    ? current.recipients.filter(
+                    ? currentRecipients.filter(
                         (item) => (item.contact_id || item.id) !== contactId
                     )
                     : [
-                        ...current.recipients,
+                        ...currentRecipients,
                         {
                             contact_id: contactId,
                             laboratory_name: contact.laboratory_name,
@@ -59,7 +64,8 @@ export default function ContactChargeFavoriteForm({
     function toggleIndustry(industry) {
         onChange((current) => {
             const code = industry.industry_global_code || industry.global_code || industry.code;
-            const exists = current.industries.some(
+            const currentIndustries = Array.isArray(current.industries) ? current.industries : [];
+            const exists = currentIndustries.some(
                 (item) => (item.industry_global_code || item.code) === code
             );
 
@@ -67,11 +73,11 @@ export default function ContactChargeFavoriteForm({
             return {
                 ...current,
                 industries: exists
-                    ? current.industries.filter(
+                    ? currentIndustries.filter(
                         (item) => (item.industry_global_code || item.code) !== code
                     )
                     : [
-                        ...current.industries,
+                        ...currentIndustries,
                         {
                             industry_global_code: code,
                             industry_name: industry.laboratory_name || industry.name
@@ -94,7 +100,7 @@ export default function ContactChargeFavoriteForm({
         onChange((current) => ({
             ...current,
             attachments: [
-                ...current.attachments,
+                ...(Array.isArray(current.attachments) ? current.attachments : []),
                 ...newAttachments
             ]
         }));
@@ -104,7 +110,7 @@ export default function ContactChargeFavoriteForm({
     function removeAttachment(index) {
         onChange((current) => ({
             ...current,
-            attachments: current.attachments.filter(
+            attachments: (Array.isArray(current.attachments) ? current.attachments : []).filter(
                 (_item, itemIndex) => itemIndex !== index
             )
         }));
@@ -176,12 +182,12 @@ export default function ContactChargeFavoriteForm({
 
 
     const selectedContactIds = new Set(
-        form.recipients.map((item) => item.contact_id || item.id)
+        recipients.map((item) => item.contact_id || item.id)
     );
 
 
     const selectedIndustryCodes = new Set(
-        form.industries.map((item) => item.industry_global_code || item.code)
+        safeIndustries.map((item) => item.industry_global_code || item.code)
     );
 
 
@@ -290,7 +296,7 @@ export default function ContactChargeFavoriteForm({
 
 
                 <div className="contacts-charge-attachment-list">
-                    {form.attachments.map((attachment, index) => (
+                    {safeAttachments.map((attachment, index) => (
                         <div key={`${attachment.file_path}-${index}`}>
                             <span>
                                 {attachment.file_name}
