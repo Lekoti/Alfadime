@@ -646,3 +646,13 @@
 .contacts-charge-modal > .contacts-charge-selection { display: flex; flex-direction: column; }
 .contacts-charge-favorites-header { flex-wrap: wrap; }
 .contacts-charge-attachment-list span { overflow-wrap: anywhere; }
+
+/* selecionar-todos-fix-v1 */
+.contacts-charge-selection-column .contacts-charge-checkbox {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: fit-content;
+    margin: 0;
+}
