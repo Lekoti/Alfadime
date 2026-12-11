@@ -30,7 +30,9 @@ export default function ContactChargeFavoritesPage() {
     const [success, setSuccess] = useState("");
 
     const formOpen = Boolean(draftState.formOpen);
-    const form = draftState.form || { ...EMPTY_CONTACT_CHARGE_FAVORITE };
+    const form = draftState.form && typeof draftState.form === "object" && !Array.isArray(draftState.form)
+        ? draftState.form
+        : { ...EMPTY_CONTACT_CHARGE_FAVORITE };
 
 
     async function loadData() {
@@ -182,7 +184,12 @@ export default function ContactChargeFavoritesPage() {
                         form={form}
                         contacts={contacts}
                         saving={saving}
-                        onChange={(nextForm) => setDraftField("form", nextForm)}
+                        onChange={(nextForm) =>
+                            setDraftField(
+                                "form",
+                                typeof nextForm === "function" ? nextForm(form) : nextForm
+                            )
+                        }
                         onSubmit={handleSubmit}
                         onCancel={() => setDraftField("formOpen", false)}
                     />
@@ -216,9 +223,9 @@ export default function ContactChargeFavoritesPage() {
 
 
                                 <small>
-                                    {favorite.recipients.length} contato(s) salvo(s) •{" "}
-                                    {favorite.industries.length} indústria(s) •{" "}
-                                    {favorite.attachments.length} anexo(s)
+                                    {(Array.isArray(favorite.recipients) ? favorite.recipients.length : 0)} contato(s) salvo(s) •{" "}
+                                    {(Array.isArray(favorite.industries) ? favorite.industries.length : 0)} indústria(s) •{" "}
+                                    {(Array.isArray(favorite.attachments) ? favorite.attachments.length : 0)} anexo(s)
                                 </small>
                             </div>
 
