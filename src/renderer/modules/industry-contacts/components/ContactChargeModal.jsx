@@ -23,6 +23,26 @@ function isOutdatedWithEmail(contact) {
 }
 
 
+function contactKey(contact) {
+    return contact.contact_id || contact.id;
+}
+
+
+function industryKey(contactOrIndustry) {
+    return contactOrIndustry.industry_global_code || contactOrIndustry.global_code || contactOrIndustry.code;
+}
+
+
+function favoriteRecipients(favorite) {
+    return Array.isArray(favorite?.recipients) ? favorite.recipients : [];
+}
+
+
+function favoriteIndustries(favorite) {
+    return Array.isArray(favorite?.industries) ? favorite.industries : [];
+}
+
+
 function formatDuration(ms) {
     const seconds = Math.max(0, Math.round(ms / 1000));
     const minutes = Math.floor(seconds / 60);
@@ -77,14 +97,31 @@ export default function ContactChargeModal({
             setSelectedContacts(
                 contacts
                     .filter(isOutdatedWithEmail)
-                    .map((contact) => contact.contact_id || contact.id)
+                    .map((contact) => contactKey(contact))
+                    .filter(Boolean)
             );
         } else {
-            setSelectedContacts(
-                favorite?.save_recipients
-                    ? (favorite.recipients || []).map((item) => item.contact_id)
-                    : []
+            const savedIds = new Set(
+                favoriteRecipients(favorite)
+                    .map((item) => item.contact_id || item.id)
+                    .filter(Boolean)
             );
+            const savedIndustryCodes = new Set(
+                favoriteIndustries(favorite)
+                    .map((item) => industryKey(item))
+                    .filter(Boolean)
+            );
+            const autoSelected = contacts
+                .filter((contact) => {
+                    const id = contactKey(contact);
+                    const code = industryKey(contact);
+
+                    return savedIds.has(id) || (code && savedIndustryCodes.has(code));
+                })
+                .map((contact) => contactKey(contact))
+                .filter(Boolean);
+
+            setSelectedContacts(autoSelected);
         }
 
 
@@ -94,7 +131,7 @@ export default function ContactChargeModal({
         setError("");
         setSuccess("");
         setSearch("");
-    }, [open, favorite]);
+    }, [open, favorite, contacts, isFixed]);
 
 
     useEffect(() => {
@@ -125,38 +162,28 @@ export default function ContactChargeModal({
         }
 
 
-        const industryCodes = new Set(
-            (favorite?.industries || []).map(
-                (item) => item.industry_global_code
-            )
+        const savedIds = new Set(
+            favoriteRecipients(favorite)
+                .map((item) => item.contact_id || item.id)
+                .filter(Boolean)
         );
+        const industryCodes = new Set(
+            favoriteIndustries(favorite)
+                .map((item) => industryKey(item))
+                .filter(Boolean)
+        );
+        const hasSavedScope = savedIds.size > 0 || industryCodes.size > 0;
 
 
-        const industryContacts = contacts.filter((contact) => {
-            const code = contact.industry_global_code || contact.global_code;
-            return code && industryCodes.has(code);
+        if (!hasSavedScope) return contacts;
+
+
+        return contacts.filter((contact) => {
+            const id = contactKey(contact);
+            const code = industryKey(contact);
+
+            return savedIds.has(id) || (code && industryCodes.has(code));
         });
-
-
-        const savedContacts = favorite?.save_recipients
-            ? contacts.filter((contact) =>
-                (favorite.recipients || []).some(
-                    (recipient) => recipient.contact_id === (contact.contact_id || contact.id)
-                )
-            )
-            : [];
-
-
-        const merged = new Map();
-
-
-        [...savedContacts, ...industryContacts, ...contacts].forEach((contact) => {
-            const id = contact.contact_id || contact.id;
-            if (id && !merged.has(id)) merged.set(id, contact);
-        });
-
-
-        return Array.from(merged.values());
     }, [contacts, favorite, isFixed]);
 
 
@@ -189,7 +216,7 @@ export default function ContactChargeModal({
 
 
     function toggleContact(contact) {
-        const id = contact.contact_id || contact.id;
+        const id = contactKey(contact);
 
 
         setSelectedContacts((current) =>
@@ -223,10 +250,10 @@ export default function ContactChargeModal({
                 favorite_id: favorite.id,
                 contacts: availableContacts
                     .filter((contact) =>
-                        selectedContactIds.has(contact.contact_id || contact.id)
+                        selectedContactIds.has(contactKey(contact))
                     )
                     .map((contact) => ({
-                        contact_id: contact.contact_id || contact.id,
+                        contact_id: contactKey(contact),
                         laboratory_name: contact.laboratory_name,
                         laboratory_key: contact.laboratory_key,
                         branch: contact.branch,
@@ -389,7 +416,7 @@ export default function ContactChargeModal({
 
 
                             {filteredContacts.map((contact) => {
-                                const id = contact.contact_id || contact.id;
+                                const id = contactKey(contact);
 
 
                                 return (
