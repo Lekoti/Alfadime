@@ -67,7 +67,13 @@ function getAverageByWindow(product, monthsBack) {
 }
 
 function storedPriceToCurrency(value) {
-    return nullableNumber(value);
+    const price = nullableNumber(value);
+
+    if (price === null) {
+        return null;
+    }
+
+    return price / 100;
 }
 
 function resolveRowPrice(row) {
