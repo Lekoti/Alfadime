@@ -1,15 +1,9 @@
+const { BRANCHES } = require("./purchases.constants");
+
 const MONTHS = [
     "jan", "feb", "mar", "apr", "may", "jun",
     "jul", "aug", "sep", "oct", "nov", "dec"
 ];
-
-const BRANCHES = {
-    DPR: "DIMEBRAS PR",
-    AMS: "ALFAMED MS",
-    DMT: "DIMEBRAS MT",
-    DMS: "DIMEBRAS MS",
-    DSC: "DIMEBRAS SC"
-};
 
 const DEFAULT_CURVE_DAYS = {
     A: 90,
@@ -73,8 +67,7 @@ function getAverageByWindow(product, monthsBack) {
 }
 
 function storedPriceToCurrency(value) {
-    const price = nullableNumber(value);
-    return price === null ? null : price / 100;
+    return nullableNumber(value);
 }
 
 function resolveRowPrice(row) {
@@ -171,11 +164,11 @@ function calculateSuggestedQuantity(product, curveDays = {}) {
         product.current_stock ?? product.currentstock
     );
 
-    const blockedStock = numberValue(
+    const blockedStock = Math.abs(numberValue(
         product.blocked_stock ?? product.blockedstock
-    );
+    ));
 
-    const availableStock = currentStock + Math.abs(blockedStock);
+    const availableStock = Math.max(0, currentStock - blockedStock);
     const targetDays = getCurveDays(effectiveCurve, curveDays);
     const averageDailySale = averageSale / 30;
     const targetQuantity = averageDailySale * targetDays;
@@ -211,6 +204,10 @@ function calculateSuggestedQuantity(product, curveDays = {}) {
         maximumFractionDigits: 2
     }).format(availableStock);
 
+    const blockedLabel = new Intl.NumberFormat("pt-BR", {
+        maximumFractionDigits: 2
+    }).format(blockedStock);
+
     const averageLabel = new Intl.NumberFormat("pt-BR", {
         maximumFractionDigits: 2
     }).format(averageSale);
@@ -221,7 +218,7 @@ function calculateSuggestedQuantity(product, curveDays = {}) {
         );
     } else {
         observations.push(
-            `${curveLabel}: estoque + bloqueado = ${stockLabel} un.; cobertura aproximada de ${Math.floor(coverageDays)} dias.`
+            `${curveLabel}: estoque disponível = ${stockLabel} un. (atual ${currentStock} menos ${blockedLabel} bloqueado); cobertura aproximada de ${Math.floor(coverageDays)} dias.`
         );
     }
 
@@ -291,7 +288,7 @@ function calculatePurchaseSuggestion(product, overrides = {}, curveDays = {}) {
         blockedstock: product.blocked_stock ?? product.blockedstock ?? 0,
         effectivecurve: product.effective_curve ?? product.effectivecurve ?? "",
         ean: product.barcode ?? product.ean ?? "",
-        availablestock: (product.current_stock ?? product.currentstock ?? 0) + Math.abs(product.blocked_stock ?? product.blockedstock ?? 0),
+        availablestock: calculation.availableStock,
         averagesale12m: formatAverage(product.average_sale_12m ?? product.averagesale12m ?? calculation.averageSale),
         averagesale6m: formatAverage(product.average_sale_6m ?? product.averagesale6m ?? calculation.averageSale),
         averagesale3m: formatAverage(product.average_sale_3m ?? product.averagesale3m ?? calculation.averageSale),
