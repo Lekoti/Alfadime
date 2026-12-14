@@ -6,6 +6,7 @@ import { ORIGIN_REASON } from "../constants/nfImport.constants";
 import "../styles/nf-invoice-compact.css";
 function show(value) { return value === undefined || value === null || value === "" ? "—" : String(value); }
 function num(value, max = 4, min = 0) { return value === "" || value === undefined || value === null ? "—" : Number.isFinite(Number(value)) ? Number(value).toLocaleString("pt-BR", { minimumFractionDigits: min, maximumFractionDigits: max }) : show(value); }
+function normEan(value) { return String(value ?? "").replace(/^0+/, ""); }
 function destination(item, invoice) {
     if (!invoice.destination) return { code: "", label: "Destino desconhecido", tone: "warning" };
     const rows = (item.matches || []).filter((row) => row.branch === invoice.destination.key && row.code && row.isPrimary);
@@ -44,7 +45,8 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
         const standardBox = match && Number(match.standardBox) > 0 ? Number(match.standardBox) : 0;
         const qty = parseQty(item.tributaryQuantity);
         const convertedUnits = standardBox > 0 && (isBoxUnit(item.tributaryUnit) || isBoxUnit(item.unit)) && qty !== null ? qty * standardBox : null;
-        return { item, index, code, internalEan, standardBox, convertedUnits };
+        const eanMismatch = Boolean(internalEan) && Boolean(item.ean) && normEan(item.ean) !== normEan(internalEan);
+        return { item, index, code, internalEan, standardBox, convertedUnits, eanMismatch };
     }).filter(({ item, code, internalEan, standardBox, convertedUnits }) => {
         if (!term) return true;
         const hay = [item.line, item.ean, item.taxEan, item.description, item.supplierCode,
@@ -59,6 +61,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
             <div className="nf-invoice-filter"><input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filtrar itens por qualquer informação..." aria-label="Filtrar itens da NF por qualquer informação"/></div>
             <div className="nf-invoice-toolbar-actions">
                 {onImport && <button type="button" disabled={busy} onClick={onImport}>Importar XML</button>}
+                <button type="button" onClick={() => setActiveDialog("purchase")}>Pedido de compra</button>
                 <button type="button" disabled={!purchase?.report} onClick={() => setActiveDialog("report")}>Relatório</button>
                 <button type="button" className={issueCount ? "nf-diagnostic-alert" : ""} onClick={() => setActiveDialog("diagnostic")}>Pendências ({issueCount})</button>
                 <button type="button" onClick={onClose}>Voltar à lista</button>
@@ -71,31 +74,34 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
             <div><span>Emissão</span><strong>{show(invoice.issueDate)}</strong></div>
             <div><span>Natureza da operação</span><strong>{show(invoice.nature)}</strong></div>
         </div><div className="nf-invoice-totals">{totals.map(([label, value]) => <div key={label}><span>{label}</span><strong>{num(value, 2, 2)}</strong></div>)}</div></div>
+        <div className="nf-invoice-legend"><span className="nf-legend-xml">Dados da NF (XML)</span><span className="nf-legend-sys">Dados do sistema interno</span></div>
         <div className="nf-invoice-items"><table className="nf-invoice-sheet"><colgroup>
             <col className="nf-item-col"/><col className="nf-ean-col"/><col className="nf-dun-col"/><col className="nf-description-col"/><col className="nf-unit-col"/><col className="nf-quantity-col"/><col className="nf-box-col"/><col className="nf-conv-col"/><col className="nf-price-col"/><col className="nf-internal-col"/><col className="nf-internal-ean-col"/><col className="nf-total-col"/>
-        </colgroup><thead><tr><th scope="col">Item</th><th scope="col" title="EAN comercial: cEAN do XML">EAN</th><th scope="col" title="DUN 14 / EAN tributável: cEANTrib do XML">DUN 14</th><th scope="col">Produto</th><th scope="col" title="Unidade tributável: uTrib">UN</th><th scope="col" title="Quantidade tributável: qTrib">Qtd. NF</th><th scope="col" title="Cx. Padrão (cx_padrao) da Curva de Compras">Cx. Padrão</th><th scope="col" title="Qtd. NF convertida para unidades: qTrib x Cx. Padrão">Qtd. UN</th><th scope="col" title="Valor unitário tributável: vUnTrib">Vlr. unit.</th><th scope="col">Código interno</th><th scope="col" title="EAN do cadastro interno localizado pelo código">EAN interno</th><th scope="col">Total</th></tr></thead>
-        <tbody>{visibleItems.map(({ item, index, internalEan, standardBox, convertedUnits }) => {
+        </colgroup><thead><tr><th scope="col">Item</th><th scope="col" className="nf-col-xml" title="EAN comercial: cEAN do XML">EAN</th><th scope="col" className="nf-col-xml" title="DUN 14 / EAN tributável: cEANTrib do XML">DUN 14</th><th scope="col" className="nf-col-xml">Produto</th><th scope="col" className="nf-col-xml" title="Unidade tributável: uTrib">UN</th><th scope="col" className="nf-col-xml" title="Quantidade tributável: qTrib">Qtd. NF</th><th scope="col" className="nf-col-sys" title="Cx. Padrão (cx_padrao) da Curva de Compras">Cx. Padrão</th><th scope="col" className="nf-col-sys" title="Qtd. NF convertida para unidades: qTrib x Cx. Padrão">Qtd. UN</th><th scope="col" className="nf-col-xml" title="Valor unitário tributável: vUnTrib">Vlr. unit.</th><th scope="col" className="nf-col-sys">Código interno</th><th scope="col" className="nf-col-sys" title="EAN do cadastro interno localizado pelo código">EAN interno</th><th scope="col" className="nf-col-xml">Total</th></tr></thead>
+        <tbody>{visibleItems.map(({ item, index, internalEan, standardBox, convertedUnits, eanMismatch }) => {
             const result = destination(item, invoice), codeField = purchase?.getItemCode(index);
             return <React.Fragment key={`${item.line}-${index}`}><tr className={index % 2 ? "nf-item-alternate" : ""}>
                 <td><button type="button" className="nf-invoice-expand" onClick={() => toggle(index)} aria-expanded={Boolean(expanded[index])} aria-label={`Detalhes do item ${item.line}`}>{expanded[index] ? "−" : "+"} {item.line}</button></td>
-                <td className="nf-invoice-ean" title={item.ean}>{show(item.ean)}</td><td className="nf-invoice-ean" title={item.taxEan}>{show(item.taxEan)}</td>
-                <td className="nf-invoice-product" title={item.description}>{show(item.description)}</td><td>{show(item.tributaryUnit)}</td>
-                <td className="nf-number">{num(item.tributaryQuantity)}</td>
-                <td className="nf-number">{standardBox ? num(standardBox, 0, 0) : "—"}</td>
-                <td className="nf-number" title={convertedUnits !== null ? `${num(item.tributaryQuantity)} ${show(item.tributaryUnit)} x ${standardBox} UN` : ""}>{convertedUnits !== null ? num(convertedUnits) : "—"}</td>
-                <td className="nf-number">{num(item.tributaryUnitValue, 10, 2)}</td>
-                <td className="nf-invoice-code"><NfCodeInput value={codeField?.value ?? result.code} manual={Boolean(codeField?.manual)} label={codeField?.label || result.label} onChange={(value) => purchase?.setCode(index, value)} onRestore={() => purchase?.restoreCode(index)} onDetails={() => toggle(index)} /></td>
-                <td className="nf-invoice-internal-ean" title={internalEan}>{show(internalEan)}</td>
-                <td className="nf-number">{num(item.total, 2, 2)}</td>
+                <td className="nf-invoice-ean nf-col-xml" title={item.ean}>{show(item.ean)}</td><td className="nf-invoice-ean nf-col-xml" title={item.taxEan}>{show(item.taxEan)}</td>
+                <td className="nf-invoice-product nf-col-xml" title={item.description}>{show(item.description)}</td><td className="nf-col-xml">{show(item.tributaryUnit)}</td>
+                <td className="nf-number nf-col-xml">{num(item.tributaryQuantity)}</td>
+                <td className="nf-number nf-col-sys">{standardBox ? num(standardBox, 0, 0) : "—"}</td>
+                <td className="nf-number nf-col-sys" title={convertedUnits !== null ? `${num(item.tributaryQuantity)} ${show(item.tributaryUnit)} x ${standardBox} UN` : ""}>{convertedUnits !== null ? num(convertedUnits) : "—"}</td>
+                <td className="nf-number nf-col-xml">{num(item.tributaryUnitValue, 10, 2)}</td>
+                <td className="nf-invoice-code nf-col-sys"><NfCodeInput value={codeField?.value ?? result.code} manual={Boolean(codeField?.manual)} label={codeField?.label || result.label} onChange={(value) => purchase?.setCode(index, value)} onRestore={() => purchase?.restoreCode(index)} onDetails={() => toggle(index)} /></td>
+                <td className={`nf-invoice-internal-ean nf-col-sys${eanMismatch ? " nf-ean-mismatch" : ""}`} title={eanMismatch ? `EAN do XML (${show(item.ean)}) difere do EAN do cadastro (${show(internalEan)})` : internalEan}>{show(internalEan)}{eanMismatch && <span className="nf-ean-flag" aria-label="EAN divergente"> ⚠</span>}</td>
+                <td className="nf-number nf-col-xml">{num(item.total, 2, 2)}</td>
             </tr>{expanded[index] && <tr className="nf-invoice-extra-row"><td colSpan={12}><div className="nf-invoice-extra">
-                <section><h3>Identificação e unidades</h3><p>Cód. fornecedor: {show(item.supplierCode)} · EAN: {show(item.ean)}</p><p>DUN 14 / EAN tributável: {show(item.taxEan)}</p><p>Comercial: {show(item.unit)} · quantidade {num(item.quantity)} · valor unitário {num(item.unitValue, 10, 2)}</p><p>Tributável: {show(item.tributaryUnit)} · quantidade {num(item.tributaryQuantity)} · valor unitário {num(item.tributaryUnitValue, 10, 2)}</p><p>Cx. padrão (curva): {standardBox ? `${standardBox} UN` : "não informado"} · Conversão: {convertedUnits !== null ? `${num(item.tributaryQuantity)} ${show(item.tributaryUnit)} = ${num(convertedUnits)} UN` : "— (unidade não é caixa ou sem Cx. Padrão)"}</p></section>
+                <section><h3>Identificação e unidades</h3><p>Cód. fornecedor: {show(item.supplierCode)} · EAN: {show(item.ean)}</p><p>DUN 14 / EAN tributável: {show(item.taxEan)}</p><p>Comercial: {show(item.unit)} · quantidade {num(item.quantity)} · valor unitário {num(item.unitValue, 10, 2)}</p><p>Tributável: {show(item.tributaryUnit)} · quantidade {num(item.tributaryQuantity)} · valor unitário {num(item.tributaryUnitValue, 10, 2)}</p><p>Cx. padrão (curva): {standardBox ? `${standardBox} UN` : "não informado"} · Conversão: {convertedUnits !== null ? `${num(item.tributaryQuantity)} ${show(item.tributaryUnit)} = ${num(convertedUnits)} UN` : "— (unidade não é caixa ou sem Cx. Padrão)"}</p>{eanMismatch && <p className="nf-ean-mismatch">Aviso: EAN do XML ({show(item.ean)}) difere do EAN do cadastro interno ({show(internalEan)}).</p>}</section>
                 <section><h3>Tributos</h3><p>NCM: {show(item.ncm)} · CFOP: {show(item.cfop)} · ICMS: {show(item.icmsGroup)}</p><p>Base ICMS: {num(item.icmsBase, 2, 2)} · alíquota: {num(item.icmsRate, 4, 2)}% · valor: {num(item.icmsValue, 2, 2)}</p><p>ICMS-ST: base {num(item.icmsStBase, 2, 2)} · valor {num(item.icmsStValue, 2, 2)}</p></section>
                 <section><h3>Correspondências e sugestões</h3>{item.matches?.length ? <ul>{item.matches.map((match, i) => <li key={i}>{match.branch === invoice.destination?.key ? "Destino" : "Outra filial"}: {match.branch} · código {show(match.code)} · EAN {show(match.ean)} · Cx. padrão {show(match.standardBox)} · {show(match.description)}<br/>{match.basis}{!match.active && " · INATIVO"}</li>)}</ul> : <p>Nenhuma correspondência automática por EAN.</p>}<p>Conferir unidade e apresentação no sistema externo.</p></section>
                 <section><h3>Lotes e ANVISA</h3><p>Registro: {show(item.registration)}</p>{item.lots?.length ? <ul>{item.lots.map((lot, i) => <li key={i}>Lote {show(lot.lot)} · qtd. {num(lot.quantity)}<br/>Fabricação: {show(lot.manufacturing)} · validade: {show(lot.expiry)}</li>)}</ul> : <p>Sem lotes informados.</p>}</section>
                 <section><h3>Pendências do item</h3>{item.warnings.length ? <ul>{item.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul> : <p>Sem pendências nas verificações implementadas.</p>}</section>
             </div></td></tr>}</React.Fragment>;
         })}{!invoice.items.length && <tr><td colSpan={12}>Nenhum item disponível. Consulte as pendências.</td></tr>}{invoice.items.length > 0 && !visibleItems.length && <tr><td colSpan={12}>Nenhum item corresponde ao filtro.</td></tr>}</tbody></table></div>
-        <NfPurchasePanel key={purchase?.id} invoice={invoice} session={purchase} reportOpen={activeDialog === "report"} onCloseReport={() => setActiveDialog("")} />
+        <NfInfoDialog open={activeDialog === "purchase" || activeDialog === "report"} title="Vínculo de pedido de compra" onClose={() => setActiveDialog("")}>
+            <NfPurchasePanel key={purchase?.id} invoice={invoice} session={purchase} reportOpen={activeDialog === "report"} onCloseReport={() => setActiveDialog("purchase")} />
+        </NfInfoDialog>
         <NfInfoDialog open={activeDialog === "diagnostic"} title={`Pendências da NF (${issueCount})`} onClose={() => setActiveDialog("")}>
             <section>
                 <h3>Situação da NF</h3>

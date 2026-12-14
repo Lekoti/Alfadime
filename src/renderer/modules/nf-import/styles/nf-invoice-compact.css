@@ -21,7 +21,11 @@
 .nf-invoice-totals>div:nth-child(2) { background:#fff1c5; }
 .nf-invoice-totals span { display:block; font-size:10px; color:#566275; }
 .nf-invoice-totals strong { display:block; margin-top:2px; text-align:right; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-.nf-invoice-items { width:100%; min-width:0; max-width:100%; max-height:42vh; overflow:auto; }
+.nf-invoice-legend { display:flex; gap:14px; align-items:center; padding:6px 8px; font-size:10px; color:#495366; }
+.nf-invoice-legend .nf-legend-xml::before,.nf-invoice-legend .nf-legend-sys::before { content:""; display:inline-block; width:11px; height:11px; margin-right:5px; vertical-align:middle; border-radius:2px; }
+.nf-invoice-legend .nf-legend-xml::before { background:#cfe0f3; border:1px solid #315d86; }
+.nf-invoice-legend .nf-legend-sys::before { background:#d3ecd9; border:1px solid #2f6b46; }
+.nf-invoice-items { width:100%; min-width:0; max-width:100%; max-height:none; overflow:visible; }
 .nf-page-invoice table.nf-invoice-sheet { width:100%; min-width:0; max-width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; font-size:11px; }
 .nf-invoice-sheet .nf-item-col { width:4%; }
 .nf-invoice-sheet .nf-ean-col { width:8%; }
@@ -36,12 +40,18 @@
 .nf-invoice-sheet .nf-internal-ean-col { width:7%; }
 .nf-invoice-sheet .nf-total-col { width:7%; }
 .nf-page-invoice .nf-invoice-sheet th,.nf-page-invoice .nf-invoice-sheet td { min-width:0; max-width:none; padding:5px 6px; border:0; border-right:1px solid #d3deea; border-bottom:1px solid #d3deea; vertical-align:middle; line-height:1.35; white-space:normal; overflow-wrap:anywhere; }
-.nf-page-invoice .nf-invoice-sheet th { position:sticky; top:0; z-index:2; background:#315d86; color:#fff; font-size:10.5px; }
+.nf-page-invoice .nf-invoice-sheet th { position:sticky; top:0; z-index:2; color:#fff; font-size:10.5px; }
+.nf-page-invoice .nf-invoice-sheet th.nf-col-xml { background:#315d86; }
+.nf-page-invoice .nf-invoice-sheet th.nf-col-sys { background:#2f6b46; }
 .nf-page-invoice .nf-invoice-sheet>tbody>tr>td { background:#fff; }
 .nf-page-invoice .nf-invoice-sheet>tbody>tr.nf-item-alternate>td { background:#f1f5fa; }
-.nf-page-invoice .nf-invoice-sheet>tbody>tr>td.nf-invoice-code { background:#e8f1fb; }
+.nf-page-invoice .nf-invoice-sheet>tbody>tr>td.nf-col-xml { background:#eef4fc; }
+.nf-page-invoice .nf-invoice-sheet>tbody>tr>td.nf-col-sys { background:#eaf6ee; }
+.nf-page-invoice .nf-invoice-sheet>tbody>tr>td.nf-invoice-code { background:#eaf6ee; }
 .nf-page-invoice .nf-invoice-sheet td.nf-invoice-ean,.nf-page-invoice .nf-invoice-sheet td.nf-invoice-internal-ean { font-variant-numeric:tabular-nums; white-space:normal; overflow-wrap:anywhere; }
 .nf-page-invoice .nf-invoice-sheet .nf-number { text-align:right; font-variant-numeric:tabular-nums; white-space:normal; }
+.nf-page-invoice .nf-invoice-sheet td.nf-ean-mismatch { color:#a91f28; font-weight:600; }
+.nf-page-invoice .nf-ean-flag { color:#a91f28; font-weight:700; }
 .nf-page-invoice button.nf-invoice-expand { min-width:0; max-width:100%; padding:2px; font-size:11px; background:transparent; border-color:transparent; white-space:normal; overflow-wrap:anywhere; }
 .nf-page-invoice .nf-invoice-code .nf-code-field { min-width:0; max-width:100%; gap:3px; }
 .nf-page.nf-page-invoice input.nf-code-input { width:100%; min-width:0; max-width:100%; padding:4px 5px; font-size:11px; }
@@ -54,6 +64,7 @@
 .nf-page-invoice .nf-invoice-extra h3 { margin:0 0 5px; font-size:11px; }
 .nf-invoice-extra p,.nf-invoice-extra li { margin:4px 0; line-height:1.4; }
 .nf-invoice-extra ul { padding-left:17px; }
+.nf-page-invoice .nf-invoice-extra p.nf-ean-mismatch { color:#a91f28; font-weight:600; }
 .nf-page-invoice .nf-info-dialog { width:min(1100px,calc(100% - 24px)); max-width:calc(100% - 24px); max-height:calc(100vh - 24px); margin:auto; padding:0; border:1px solid #b8cce0; border-radius:6px; background:#fff; color:#202124; box-sizing:border-box; }
 .nf-page-invoice .nf-info-dialog:not([open]) { display:none; }
 .nf-page-invoice .nf-info-dialog[open] { display:flex; flex-direction:column; }
