@@ -52,13 +52,10 @@ function getMonthlyQuantity(row, shortMonth) {
 
 function mapCurveRow(row) {
     const company = normalizeText(findColumn(row, ["Empresa", "Filial", "Company"]));
-    let product_code = normalizeText(findColumn(row, ["Cod Prod", "Cód. Prod.", "Cód Prod", "Cod. Prod.", "Cod Produto", "Cód. Produto", "Código Produto", "Codigo Produto", "Cod", "Cód", "Código", "Produto Cod", "Ref", "Referencia", "Referência", "Codigo", "Produto Código", "Cod.Prod."]));
+    const product_code = normalizeText(findColumn(row, ["Cod Prod", "Cód. Prod.", "Cód Prod", "Cod. Prod.", "Cod Produto", "Cód. Produto", "Código Produto", "Codigo Produto", "Cod", "Cód", "Código", "Produto Cod", "Ref", "Referencia", "Referência", "Codigo", "Produto Código", "Cod.Prod."]));
+    const barcode = normalizeText(findColumn(row, ["Cód. Barras", "Cod Barras", "Cód Barras", "Codigo Barras", "Código Barras", "EAN", "Cod. Barras", "Barcode"]));
 
-    if (!product_code) {
-        product_code = normalizeText(findColumn(row, ["Cód. Barras", "Cod Barras", "Cód Barras", "Codigo Barras", "Código Barras", "EAN", "Cod. Barras", "Barcode"]));
-    }
-
-    if (!company || !product_code) return null;
+    if (!company || (!product_code && !barcode)) return null;
 
     const jan = getMonthlyQuantity(row, "Jan");
     const feb = getMonthlyQuantity(row, "Fev");
@@ -83,7 +80,7 @@ function mapCurveRow(row) {
         supplier_code: normalizeText(findColumn(row, ["Cod Fornec", "Cód. Fornec.", "Cód Fornec", "Codigo Fornec", "Código Fornec", "Cod. Fornec.", "Cod Fornecedor", "Código Fornecedor"])),
         cod_prod_global: normalizeText(findColumn(row, ["Cod_Prod_Global", "Cod Prod Global", "Codigo Prod Global", "Cód. Prod. Global", "Cod Sirius", "Código Sirius"])),
         cod_fabr_global: normalizeText(findColumn(row, ["Cod Fabr Global", "Codigo Fabr Global", "Cod_Fabr_Global", "Cód. Fabr. Global", "Fabr Global", "Fabricante Global", "Manufacturer Global", "Global Manufacturer Code", "CodFabrGlobal", "ManufacturerGlobalCode"])),
-        barcode: normalizeText(findColumn(row, ["Cod Barras", "Codigo Barras", "EAN", "Cod. Barras"])),
+        barcode,
         description: normalizeText(findColumn(row, ["Descricao", "Descrição", "Produto"])),
         laboratory_name: normalizeText(findColumn(row, ["Lab.", "Laboratorio", "Laboratório", "Nome Laboratorio"])),
         current_stock: normalizeNumber(findColumn(row, ["Estoque", "Saldo Estoque"])),
