@@ -1,7 +1,6 @@
 const { ipcMain } = require("electron");
 const repository = require("../repositories/products.repository");
 const { synchronizeDatabaseExcel } = require("../services/products-import.service");
-const { synchronizePurchasesCurveExcel } = require("../../purchases/purchases-import.service");
 const { exportProductsAdvanced, countProductsForExport, getExportTemplates, saveExportTemplate, deleteExportTemplate } = require("../services/products-export.service");
 const { PRODUCTS_EXCEL_PATH } = require("../constants/products.config");
 const authHandler = require("../../auth/authHandler");
@@ -9,7 +8,7 @@ const { getSyncMetadata, setSyncMetadata } = require("../../../database/sync-met
 const { USER_ROLES } = require("../../auth/userRoles.constants");
 
 const PURCHASES_CURVE_EXCEL_PATH =
-    '\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx';
+    "\\\\\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx";
 
 let registered = false;
 
@@ -68,10 +67,6 @@ function registerProductsIpc() {
                 source: PRODUCTS_EXCEL_PATH
             });
 
-            const purchasesResult = await synchronizePurchasesCurveExcel(
-                PURCHASES_CURVE_EXCEL_PATH
-            );
-
             setSyncMetadata({
                 moduleKey: "purchases",
                 syncedBy: user.username || user.name || "",
@@ -80,7 +75,7 @@ function registerProductsIpc() {
 
             return {
                 products: productsResult,
-                purchases: purchasesResult
+                purchases: productsResult.purchases
             };
         } catch (error) {
             console.error("[DATABASE][SYNC] ERRO:", error.message);
