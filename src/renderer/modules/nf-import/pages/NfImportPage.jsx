@@ -10,6 +10,7 @@ function diagnosticEntries(row) {
     const entries = [];
     const items = row.items || [];
     const destination = row.destination?.key;
+    const lookupFailed = (row.warnings || []).some((warning) => /Consulta de produtos não concluída/i.test(warning));
     let missing = 0;
     let inactive = 0;
     const otherBranches = new Set();
@@ -22,7 +23,7 @@ function diagnosticEntries(row) {
         const others = (item.matches || []).filter((match) => match.branch !== destination && match.code);
 
         if (!destination) generalWarnings.add("Filial destinatária não identificada.");
-        else if (!local.length) missing += 1;
+        else if (!local.length && !lookupFailed) missing += 1;
 
         others.forEach((match) => otherBranches.add(match.branch));
 
@@ -33,12 +34,13 @@ function diagnosticEntries(row) {
         });
     });
 
+    (row.warnings || []).forEach((warning) => generalWarnings.add(warning));
+
     if (missing) entries.push({ tone: "error", text: `${missing} produto(s) sem cadastro na filial destinatária.` });
     if (otherBranches.size) entries.push({ tone: "warning", text: `Produtos com cadastro em outras filiais: ${[...otherBranches].join(", ")}.` });
     if (inactive) entries.push({ tone: "warning", text: `${inactive} produto(s) com cadastro inativo entre as correspondências.` });
 
     generalWarnings.forEach((warning) => entries.push({ tone: "warning", text: warning }));
-    row.warnings.forEach((warning) => generalWarnings.add(warning));
 
     return entries;
 }
