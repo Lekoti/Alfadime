@@ -5,8 +5,6 @@ const {
     getUnifiedLaboratoryOptions
 } = require("../../utils/laboratory-filter.utils");
 
-
-
 const BRANCHES = {
     DPR: "DIMEBRAS PR",
     AMS: "ALFAMED MS",
@@ -15,12 +13,9 @@ const BRANCHES = {
     DSC: "DIMEBRAS SC"
 };
 
-
-
 const MAX_PAGE_SIZE = 10000;
 const MAX_FILTER_OPTIONS = 500;
 const RELATED_CHUNK_SIZE = 500;
-
 
 const FILTER_FIELDS = {
     laboratoryname: "laboratory_name",
@@ -46,19 +41,14 @@ const FILTER_FIELDS = {
     updatedat: "updated_at"
 };
 
-
 function ensureQuantityOverrideColumn(database) {
     const columns = database
         .prepare("PRAGMA table_info(purchase_curve_products)")
         .all();
 
-
-
     const exists = columns.some(
         (column) => column.name === "quantity_override"
     );
-
-
 
     if (!exists) {
         database.exec(
@@ -67,19 +57,14 @@ function ensureQuantityOverrideColumn(database) {
     }
 }
 
-
 function ensureContentHashColumn(database) {
     const columns = database
         .prepare("PRAGMA table_info(purchase_curve_products)")
         .all();
 
-
-
     const exists = columns.some(
         (column) => column.name === "content_hash"
     );
-
-
 
     if (!exists) {
         database.exec(
@@ -87,7 +72,6 @@ function ensureContentHashColumn(database) {
         );
     }
 }
-
 
 function getValue(object, ...keys) {
     for (const key of keys) {
@@ -99,26 +83,18 @@ function getValue(object, ...keys) {
         }
     }
 
-
-
     return null;
 }
-
 
 function normalizeText(value) {
     if (value === null || value === undefined) {
         return null;
     }
 
-
-
     const text = String(value).trim();
-
-
 
     return text || null;
 }
-
 
 function normalizeNumber(value, fallback = 0) {
     if (
@@ -129,45 +105,32 @@ function normalizeNumber(value, fallback = 0) {
         return fallback;
     }
 
-
-
     const number = Number(value);
-
-
 
     return Number.isFinite(number)
         ? number
         : fallback;
 }
 
-
 function buildWhereClause(filters = {}) {
     let whereClause = "WHERE 1 = 1";
     const params = [];
-
-
 
     if (filters.company) {
         whereClause += " AND company = ?";
         params.push(String(filters.company));
     }
 
-
-
     const laboratoryCode = filters.laboratory_code ??
         filters.laboratory ??
         filters.laboratoryname ??
         filters.laboratory_name;
-
-
 
     if (laboratoryCode) {
         const laboratoryValues = getMatchingGlobalLaboratoryCodes(
             getDatabase(),
             laboratoryCode
         );
-
-
 
         if (laboratoryValues.length) {
             whereClause += `
@@ -180,26 +143,18 @@ function buildWhereClause(filters = {}) {
                 )
             `;
 
-
-
             params.push(...laboratoryValues);
         } else {
             whereClause += " AND 1 = 0";
         }
     }
 
-
-
     const effectiveCurve =
         filters.effective_curve ??
         filters.effectivecurve;
 
-
-
     if (effectiveCurve) {
         whereClause += " AND effective_curve = ?";
-
-
 
         params.push(
             String(effectiveCurve)
@@ -208,12 +163,8 @@ function buildWhereClause(filters = {}) {
         );
     }
 
-
-
     if (filters.search) {
         const search = `%${String(filters.search).trim()}%`;
-
-
 
         whereClause += `
             AND (
@@ -225,8 +176,6 @@ function buildWhereClause(filters = {}) {
             )
         `;
 
-
-
         params.push(
             search,
             search,
@@ -236,22 +185,17 @@ function buildWhereClause(filters = {}) {
         );
     }
 
-
-
     return {
         whereClause,
         params
     };
 }
 
-
 function getRelatedRowsByProductCodes(
     database,
     productCodes
 ) {
     const relatedRows = [];
-
-
 
     for (
         let index = 0;
@@ -263,13 +207,9 @@ function getRelatedRowsByProductCodes(
             index + RELATED_CHUNK_SIZE
         );
 
-
-
         const chunkPlaceholders = productCodeChunk
             .map(() => "?")
             .join(", ");
-
-
 
         const chunkStatement = database.prepare(`
             SELECT
@@ -287,8 +227,6 @@ function getRelatedRowsByProductCodes(
                 AND company IN (?, ?, ?, ?, ?)
         `);
 
-
-
         relatedRows.push(
             ...chunkStatement.all(
                 ...productCodeChunk,
@@ -301,11 +239,8 @@ function getRelatedRowsByProductCodes(
         );
     }
 
-
-
     return relatedRows;
 }
-
 
 function buildRelatedRowsByProduct(relatedRows) {
     const branchByCompany = Object.fromEntries(
@@ -316,39 +251,26 @@ function buildRelatedRowsByProduct(relatedRows) {
             ])
     );
 
-
-
     const relatedByProduct = new Map();
-
-
 
     for (const row of relatedRows) {
         const productCode = String(row.product_code);
         const branch = branchByCompany[row.company];
 
-
-
         if (!branch) {
             continue;
         }
-
-
 
         if (!relatedByProduct.has(productCode)) {
             relatedByProduct.set(productCode, {});
         }
 
-
-
         relatedByProduct
             .get(productCode)[branch] = row;
     }
 
-
-
     return relatedByProduct;
 }
-
 
 function decorateCurveRow(
     row,
@@ -358,8 +280,6 @@ function decorateCurveRow(
         String(row.product_code)
     ) || {};
 
-
-
     const branchPriceValues = Object.values(branchPrices)
         .map((branch) => branch.last_purchase_price)
         .filter((price) =>
@@ -368,11 +288,7 @@ function decorateCurveRow(
             price !== ""
         );
 
-
-
     let averageCost = row.average_cost;
-
-
 
     if (
         (averageCost === null ||
@@ -385,13 +301,9 @@ function decorateCurveRow(
             0
         );
 
-
-
         averageCost =
             sum / branchPriceValues.length;
     }
-
-
 
     return {
         ...row,
@@ -432,23 +344,16 @@ function decorateCurveRow(
     };
 }
 
-
 function listCurveProducts(filters = {}) {
     const database = getDatabase();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     const {
         whereClause,
         params
     } = buildWhereClause(filters);
-
-
 
     const pageSize = Math.min(
         Math.max(
@@ -458,14 +363,10 @@ function listCurveProducts(filters = {}) {
         MAX_PAGE_SIZE
     );
 
-
-
     const page = Math.max(
         Number(filters.page) || 1,
         1
     );
-
-
 
     const total = database
         .prepare(`
@@ -476,27 +377,19 @@ function listCurveProducts(filters = {}) {
         .get(...params)
         .total;
 
-
-
     const totalPages = Math.max(
         Math.ceil(total / pageSize),
         1
     );
-
-
 
     const currentPage = Math.min(
         page,
         totalPages
     );
 
-
-
     const offset = (
         currentPage - 1
     ) * pageSize;
-
-
 
     const baseRows = database
         .prepare(`
@@ -517,8 +410,6 @@ function listCurveProducts(filters = {}) {
             offset
         );
 
-
-
     if (!baseRows.length) {
         return {
             rows: [],
@@ -532,15 +423,11 @@ function listCurveProducts(filters = {}) {
         };
     }
 
-
-
     const productCodes = [
         ...new Set(
             baseRows.map((row) => String(row.product_code))
         )
     ];
-
-
 
     const relatedRows =
         getRelatedRowsByProductCodes(
@@ -548,14 +435,10 @@ function listCurveProducts(filters = {}) {
             productCodes
         );
 
-
-
     const relatedByProduct =
         buildRelatedRowsByProduct(
             relatedRows
         );
-
-
 
     const rows = baseRows.map(
         (row) =>
@@ -564,8 +447,6 @@ function listCurveProducts(filters = {}) {
                 relatedByProduct
             )
     );
-
-
 
     return {
         rows,
@@ -579,23 +460,16 @@ function listCurveProducts(filters = {}) {
     };
 }
 
-
 function listAllCurveProducts(filters = {}) {
     const database = getDatabase();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     const {
         whereClause,
         params
     } = buildWhereClause(filters);
-
-
 
     const baseRows = database
         .prepare(`
@@ -610,13 +484,9 @@ function listAllCurveProducts(filters = {}) {
         `)
         .all(...params);
 
-
-
     if (!baseRows.length) {
         return [];
     }
-
-
 
     const productCodes = [
         ...new Set(
@@ -624,22 +494,16 @@ function listAllCurveProducts(filters = {}) {
         )
     ];
 
-
-
     const relatedRows =
         getRelatedRowsByProductCodes(
             database,
             productCodes
         );
 
-
-
     const relatedByProduct =
         buildRelatedRowsByProduct(
             relatedRows
         );
-
-
 
     return baseRows.map(
         (row) =>
@@ -650,11 +514,8 @@ function listAllCurveProducts(filters = {}) {
     );
 }
 
-
 function getFilterOptions(field) {
     const actualField = FILTER_FIELDS[field];
-
-
 
     if (!actualField) {
         throw new Error(
@@ -662,13 +523,9 @@ function getFilterOptions(field) {
         );
     }
 
-
-
     if (actualField === "laboratory_name") {
         return getUnifiedLaboratoryOptions(getDatabase());
     }
-
-
 
     return getDatabase()
         .prepare(`
@@ -683,42 +540,29 @@ function getFilterOptions(field) {
         .map((row) => row.value);
 }
 
-
 function upsertCurveProducts(products, source = {}) {
     const database = getDatabase();
     const now = new Date().toISOString();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     database.exec("CREATE INDEX IF NOT EXISTS idx_product_catalog_branch_code ON product_catalog(branch, code)");
     database.exec("CREATE INDEX IF NOT EXISTS idx_product_catalog_branch_ean ON product_catalog(branch, ean)");
     database.exec("CREATE INDEX IF NOT EXISTS idx_purchase_curve_company_code ON purchase_curve_products(company, product_code)");
-
-
 
     const allProducts = database.prepare(`
         SELECT id, branch, code, ean
         FROM product_catalog
     `).all();
 
-
-
     const productByBranchCode = new Map();
     const productByBranchEan = new Map();
-
-
 
     for (const product of allProducts) {
         const branch = String(product.branch || "").trim();
         const code = String(product.code || "").trim();
         const ean = String(product.ean || "").trim();
-
-
 
         if (code && code !== "null") {
             productByBranchCode.set(
@@ -726,8 +570,6 @@ function upsertCurveProducts(products, source = {}) {
                 product
             );
         }
-
-
 
         if (
             ean &&
@@ -740,8 +582,6 @@ function upsertCurveProducts(products, source = {}) {
             );
         }
     }
-
-
 
     const columns = [
         "id", "company", "product_code", "barcode", "description",
@@ -760,8 +600,6 @@ function upsertCurveProducts(products, source = {}) {
         "content_hash"
     ];
 
-
-
     const hashColumns = columns.filter(
         (column) =>
             ![
@@ -773,8 +611,6 @@ function upsertCurveProducts(products, source = {}) {
                 "content_hash"
             ].includes(column)
     );
-
-
 
     const updateColumns = columns.filter(
         (column) =>
@@ -788,8 +624,6 @@ function upsertCurveProducts(products, source = {}) {
             ].includes(column)
     );
 
-
-
     const insertCurve = database.prepare(`
         INSERT INTO purchase_curve_products (
             ${columns.join(", ")}
@@ -801,8 +635,6 @@ function upsertCurveProducts(products, source = {}) {
             content_hash = excluded.content_hash
     `);
 
-
-
     const findExisting = database.prepare(`
         SELECT id, content_hash
         FROM purchase_curve_products
@@ -811,7 +643,14 @@ function upsertCurveProducts(products, source = {}) {
         LIMIT 1
     `);
 
-
+    const findCurveLink = database.prepare(`
+        SELECT 1 AS linked
+        FROM product_purchase_curve
+        WHERE product_id = ?
+            AND empresa = ?
+            AND cod_prod = ?
+        LIMIT 1
+    `);
 
     const insertProductPurchaseCurve = database.prepare(`
         INSERT INTO product_purchase_curve (
@@ -843,8 +682,6 @@ function upsertCurveProducts(products, source = {}) {
             updated_at = excluded.updated_at
     `);
 
-
-
     let inserted = 0;
     let updated = 0;
     let unchanged = 0;
@@ -854,47 +691,33 @@ function upsertCurveProducts(products, source = {}) {
     let notLinked = 0;
     let invalidRows = 0;
 
-
-
     const process = database.transaction((items) => {
         for (const product of items) {
             const company = normalizeText(
                 getValue(product, "company", "empresa", "branch", "filial")
             );
 
-
-
             const productCode = normalizeText(
                 getValue(product, "product_code", "productCode", "cod_prod", "codProd", "code")
             );
 
-
-
             const barcode = normalizeText(
                 getValue(product, "barcode", "bar_code", "cod_barras", "codBarras", "ean")
             );
-
-
 
             if (!company || !productCode) {
                 invalidRows += 1;
                 continue;
             }
 
-
-
             let productRow = productByBranchCode.get(
                 `${company}|${productCode}`
             );
-
-
 
             if (!productRow && barcode) {
                 productRow = productByBranchEan.get(
                     `${company}|${barcode}`
                 );
-
-
 
                 if (productRow) {
                     linkedByEan += 1;
@@ -903,21 +726,15 @@ function upsertCurveProducts(products, source = {}) {
                 linkedByCode += 1;
             }
 
-
-
             if (!productRow) {
                 notLinked += 1;
                 continue;
             }
 
-
-
             const existing = findExisting.get(
                 company,
                 productCode
             );
-
-
 
             const row = {
                 id: existing?.id || crypto.randomUUID(),
@@ -962,8 +779,6 @@ function upsertCurveProducts(products, source = {}) {
                 updated_at: now
             };
 
-
-
             const contentHash = crypto
                 .createHash("sha256")
                 .update(
@@ -975,39 +790,9 @@ function upsertCurveProducts(products, source = {}) {
                 )
                 .digest("hex");
 
-
-
             row.content_hash = contentHash;
 
-
-
-            if (
-                existing &&
-                existing.content_hash === contentHash
-            ) {
-                unchanged += 1;
-                continue;
-            }
-
-
-
-            insertCurve.run(
-                ...columns.map(
-                    (column) => row[column]
-                )
-            );
-
-
-
-            if (existing) {
-                updated += 1;
-            } else {
-                inserted += 1;
-            }
-
-
-
-            insertProductPurchaseCurve.run({
+            const linkPayload = {
                 product_id: productRow.id,
                 empresa: company,
                 cod_prod: productCode,
@@ -1027,19 +812,47 @@ function upsertCurveProducts(products, source = {}) {
                 cx_padrao: row.standard_box,
                 created_at: now,
                 updated_at: now
-            });
+            };
 
+            if (
+                existing &&
+                existing.content_hash === contentHash
+            ) {
+                unchanged += 1;
 
+                const linkExists = findCurveLink.get(
+                    productRow.id,
+                    company,
+                    productCode
+                );
+
+                if (!linkExists) {
+                    insertProductPurchaseCurve.run(linkPayload);
+                    curveInserted += 1;
+                }
+
+                continue;
+            }
+
+            insertCurve.run(
+                ...columns.map(
+                    (column) => row[column]
+                )
+            );
+
+            if (existing) {
+                updated += 1;
+            } else {
+                inserted += 1;
+            }
+
+            insertProductPurchaseCurve.run(linkPayload);
 
             curveInserted += 1;
         }
     });
 
-
-
     process(products);
-
-
 
     return {
         inserted,
@@ -1053,12 +866,9 @@ function upsertCurveProducts(products, source = {}) {
     };
 }
 
-
 function createImportHistory(data = {}) {
     const database = getDatabase();
     const now = new Date().toISOString();
-
-
 
     const item = {
         id: crypto.randomUUID(),
@@ -1091,8 +901,6 @@ function createImportHistory(data = {}) {
         created_at: now,
         started_at: now
     };
-
-
 
     database
         .prepare(`
@@ -1134,11 +942,8 @@ function createImportHistory(data = {}) {
             item.created_at
         );
 
-
-
     return item;
 }
-
 
 function finishImportHistory(id, data = {}) {
     getDatabase()
@@ -1166,16 +971,11 @@ function finishImportHistory(id, data = {}) {
         );
 }
 
-
 function getPurchaseSuggestionsByIds(selectedIds) {
     const database = getDatabase();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     if (
         !Array.isArray(selectedIds) ||
@@ -1184,13 +984,9 @@ function getPurchaseSuggestionsByIds(selectedIds) {
         return [];
     }
 
-
-
     const placeholders = selectedIds
         .map(() => "?")
         .join(", ");
-
-
 
     const rows = database
         .prepare(`
@@ -1204,13 +1000,9 @@ function getPurchaseSuggestionsByIds(selectedIds) {
         `)
         .all(...selectedIds);
 
-
-
     if (!rows.length) {
         return [];
     }
-
-
 
     const productCodes = [
         ...new Set(
@@ -1218,22 +1010,16 @@ function getPurchaseSuggestionsByIds(selectedIds) {
         )
     ];
 
-
-
     const relatedRows =
         getRelatedRowsByProductCodes(
             database,
             productCodes
         );
 
-
-
     const relatedByProduct =
         buildRelatedRowsByProduct(
             relatedRows
         );
-
-
 
     return rows.map(
         (row) =>
@@ -1244,16 +1030,11 @@ function getPurchaseSuggestionsByIds(selectedIds) {
     );
 }
 
-
 function setQuantityOverride(id, quantity) {
     const database = getDatabase();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     const value =
         quantity === null ||
@@ -1261,8 +1042,6 @@ function setQuantityOverride(id, quantity) {
         quantity === ""
             ? null
             : Number(quantity);
-
-
 
     database
         .prepare(`
@@ -1272,24 +1051,17 @@ function setQuantityOverride(id, quantity) {
         `)
         .run(value, id);
 
-
-
     return {
         id,
         quantity: value
     };
 }
 
-
 function getQuantityOverridesCount() {
     const database = getDatabase();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     return database
         .prepare(`
@@ -1301,16 +1073,11 @@ function getQuantityOverridesCount() {
         .total;
 }
 
-
 function clearQuantityOverrides() {
     const database = getDatabase();
 
-
-
     ensureQuantityOverrideColumn(database);
     ensureContentHashColumn(database);
-
-
 
     const result = database
         .prepare(`
@@ -1320,13 +1087,10 @@ function clearQuantityOverrides() {
         `)
         .run();
 
-
-
     return {
         removed: result.changes
     };
 }
-
 
 module.exports = {
     BRANCHES,
