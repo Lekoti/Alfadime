@@ -12,7 +12,7 @@ async function readXml(filePath) {
     try {
         const info = await handle.stat();
         if (!info.isFile() || info.size > MAX_BYTES) throw new Error("Arquivo inválido ou maior que 10 MB.");
-        const buffer = Buffer.alloc(MAX_BYTES + 1);
+        const buffer = Buffer.alloc(info.size + 1);
         let size = 0;
         while (size < buffer.length) {
             const result = await handle.read(buffer, size, buffer.length - size, null);
@@ -20,6 +20,7 @@ async function readXml(filePath) {
             size += result.bytesRead;
         }
         if (size > MAX_BYTES) throw new Error("XML ultrapassa o limite de 10 MB.");
+        if (size > info.size) throw new Error("Arquivo alterado durante a leitura.");
         const bytes = buffer.subarray(0, size);
         let encoding = "utf-8";
         if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0x3c && bytes[1] === 0)) encoding = "utf-16le";
