@@ -99,7 +99,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
                 <section><h3>Pendências do item</h3>{item.warnings.length ? <ul>{item.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul> : <p>Sem pendências nas verificações implementadas.</p>}</section>
             </div></td></tr>}</React.Fragment>;
         })}{!invoice.items.length && <tr><td colSpan={12}>Nenhum item disponível. Consulte as pendências.</td></tr>}{invoice.items.length > 0 && !visibleItems.length && <tr><td colSpan={12}>Nenhum item corresponde ao filtro.</td></tr>}</tbody></table></div>
-        <NfInfoDialog open={activeDialog === "purchase" || activeDialog === "report"} title="Vínculo de pedido de compra" onClose={() => setActiveDialog("")}>
+        <NfInfoDialog open={activeDialog === "purchase" || activeDialog === "report"} title="Vínculo de pedido de compra" wide onClose={() => setActiveDialog("")}>
             <NfPurchasePanel key={purchase?.id} invoice={invoice} session={purchase} reportOpen={activeDialog === "report"} onCloseReport={() => setActiveDialog("purchase")} />
         </NfInfoDialog>
         <NfInfoDialog open={activeDialog === "diagnostic"} title={`Pendências da NF (${issueCount})`} onClose={() => setActiveDialog("")}>

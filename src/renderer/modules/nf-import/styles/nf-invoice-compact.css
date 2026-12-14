@@ -73,6 +73,8 @@
 .nf-page-invoice .nf-info-dialog-heading h2 { min-width:0; margin:0; font-size:13px; overflow-wrap:anywhere; }
 .nf-page-invoice .nf-info-dialog-heading button { padding:5px 8px; font-size:11px; }
 .nf-info-dialog-body { min-height:0; min-width:0; padding:10px; overflow:auto; max-height:75vh; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.nf-page-invoice .nf-info-dialog.nf-info-dialog-wide { width:calc(100% - 16px); max-width:none; height:calc(100vh - 16px); max-height:calc(100vh - 16px); }
+.nf-page-invoice .nf-info-dialog.nf-info-dialog-wide .nf-info-dialog-body { max-height:none; flex:1 1 auto; }
 @media(max-width:700px) {
     .nf-page.nf-page-invoice { padding:6px; }
     .nf-invoice-identity { grid-template-columns:repeat(2,minmax(0,1fr)); }
