@@ -17,8 +17,27 @@ function normalizeText(value) {
 function normalizeNumber(value) {
     if (value === null || value === undefined || value === "") return 0;
     if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-    const normalized = String(value).trim().replace(/\./g, "").replace(",", ".");
-    const number = Number(normalized);
+
+    let text = String(value).trim().replace(/\s/g, "");
+    if (!text) return 0;
+
+    const hasComma = text.includes(",");
+    const hasDot = text.includes(".");
+
+    if (hasComma && hasDot) {
+        text = text.replace(/\./g, "").replace(",", ".");
+    } else if (hasComma) {
+        text = text.replace(",", ".");
+    } else if (hasDot) {
+        const parts = text.split(".");
+        const last = parts[parts.length - 1];
+
+        if (parts.length > 2 || last.length === 3) {
+            text = text.replace(/\./g, "");
+        }
+    }
+
+    const number = Number(text);
     return Number.isFinite(number) ? number : 0;
 }
 
