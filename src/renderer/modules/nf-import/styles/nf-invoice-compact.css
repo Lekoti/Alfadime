@@ -6,7 +6,7 @@
 .nf-page-invoice .nf-invoice-toolbar>div { min-width:0; max-width:100%; }
 .nf-page-invoice .nf-invoice-toolbar h1 { display:inline; margin-right:10px; font-size:16px; }
 .nf-page-invoice .nf-invoice-toolbar span { font-size:12px; overflow-wrap:anywhere; }
-.nf-page-invoice .nf-invoice-filter { flex:1 1 220px; min-width:0; }
+.nf-page-invoice .nf-invoice-filter { flex:0 1 240px; max-width:240px; min-width:0; }
 .nf-page-invoice .nf-invoice-filter input { width:100%; padding:5px 8px; font-size:11px; }
 .nf-invoice-toolbar-actions { display:flex; gap:5px; flex-wrap:wrap; }
 .nf-page-invoice .nf-invoice-toolbar-actions button { min-width:0; max-width:100%; padding:5px 8px; font-size:11px; white-space:normal; overflow-wrap:anywhere; }

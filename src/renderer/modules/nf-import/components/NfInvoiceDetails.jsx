@@ -61,7 +61,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
             <div className="nf-invoice-filter"><input type="search" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Filtrar itens por qualquer informação..." aria-label="Filtrar itens da NF por qualquer informação"/></div>
             <div className="nf-invoice-toolbar-actions">
                 {onImport && <button type="button" disabled={busy} onClick={onImport}>Importar XML</button>}
-                <button type="button" onClick={() => setActiveDialog("purchase")}>Pedido de compra</button>
+                <button type="button" onClick={() => setActiveDialog("purchase")}>Vincular produtos</button>
                 <button type="button" disabled={!purchase?.report} onClick={() => setActiveDialog("report")}>Relatório</button>
                 <button type="button" className={issueCount ? "nf-diagnostic-alert" : ""} onClick={() => setActiveDialog("diagnostic")}>Pendências ({issueCount})</button>
                 <button type="button" onClick={onClose}>Voltar à lista</button>
@@ -88,7 +88,7 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
                 <td className="nf-number nf-col-sys">{standardBox ? num(standardBox, 0, 0) : "—"}</td>
                 <td className="nf-number nf-col-sys" title={convertedUnits !== null ? `${num(item.tributaryQuantity)} ${show(item.tributaryUnit)} x ${standardBox} UN` : ""}>{convertedUnits !== null ? num(convertedUnits) : "—"}</td>
                 <td className="nf-number nf-col-xml">{num(item.tributaryUnitValue, 10, 2)}</td>
-                <td className="nf-invoice-code nf-col-sys"><NfCodeInput value={codeField?.value ?? result.code} manual={Boolean(codeField?.manual)} label={codeField?.label || result.label} onChange={(value) => purchase?.setCode(index, value)} onRestore={() => purchase?.restoreCode(index)} onDetails={() => toggle(index)} /></td>
+                <td className="nf-invoice-code nf-col-sys"><NfCodeInput value={codeField?.value ?? result.code} manual={Boolean(codeField?.manual)} label={codeField?.label || result.label} onChange={(value) => purchase?.setCode(index, value)} onRestore={() => purchase?.restoreCode(index)} /></td>
                 <td className={`nf-invoice-internal-ean nf-col-sys${eanMismatch ? " nf-ean-mismatch" : ""}`} title={eanMismatch ? `EAN do XML (${show(item.ean)}) difere do EAN do cadastro (${show(internalEan)})` : internalEan}>{show(internalEan)}{eanMismatch && <span className="nf-ean-flag" aria-label="EAN divergente"> ⚠</span>}</td>
                 <td className="nf-number nf-col-xml">{num(item.total, 2, 2)}</td>
             </tr>{expanded[index] && <tr className="nf-invoice-extra-row"><td colSpan={12}><div className="nf-invoice-extra">
