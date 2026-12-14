@@ -16,7 +16,10 @@ function lookupProducts(eans) {
         const batch = keys.slice(offset, offset + 200);
         const rows = database.prepare(`
             SELECT pc.id, pc.branch, pc.ean, pc.commercial_name, pc.active,
-                   curve.empresa, curve.cod_prod
+                   curve.empresa, curve.cod_prod,
+                   (SELECT c2.cx_padrao FROM product_purchase_curve AS c2
+                     WHERE c2.product_id = pc.id AND c2.empresa = pc.branch
+                     ORDER BY c2.updated_at DESC LIMIT 1) AS standard_box
             FROM product_catalog AS pc
             LEFT JOIN product_purchase_curve AS curve ON curve.product_id = pc.id
             WHERE LTRIM(TRIM(CAST(pc.ean AS TEXT)), '0') IN (${batch.map(() => "?").join(",")})
@@ -26,6 +29,8 @@ function lookupProducts(eans) {
                 productId: row.id, branch: normalizeBranch(row.branch),
                 ean: String(row.ean ?? ""), description: row.commercial_name,
                 active: Number(row.active) === 1,
+                standardBox: row.standard_box === null || row.standard_box === undefined || row.standard_box === ""
+                    ? null : Number(row.standard_box),
                 code: normalizeBranch(row.empresa) === normalizeBranch(row.branch)
                     ? String(row.cod_prod ?? "").trim() : ""
             });

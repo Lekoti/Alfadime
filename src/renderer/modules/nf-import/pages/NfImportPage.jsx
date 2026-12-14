@@ -68,8 +68,6 @@ export default function NfImportPage() {
             {model.busy && <button type="button" onClick={model.stop}>Interromper após o arquivo atual</button>}
         </div></header>
 
-        <p className="nf-notice">Somente leitura. Diagnóstico informativo; não altera XMLs, produtos ou estoque. Acesso vinculado à permissão de consulta de Produtos nesta versão de teste.</p>
-
         <section className="nf-card"><div className="nf-heading"><div><strong>Pasta base</strong><p className="nf-path">{model.root || "Carregando..."}</p></div>
             <button type="button" disabled={model.busy} onClick={model.chooseRoot}>Selecionar pasta base</button></div>
             <p className="nf-muted">Pasta alternativa válida somente nesta sessão. Leitura manual de 0001, 0002, 0003, 0005 e 0006 / ComErros; sem subpastas e sem monitoramento automático contínuo.</p>
