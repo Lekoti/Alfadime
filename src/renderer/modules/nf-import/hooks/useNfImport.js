@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useModuleState } from "../../../hooks/useModuleState";
 import { nfImportService } from "../services/nfImport.service";
 
+const UI_BATCH_SIZE = 25;
+
 export default function useNfImport() {
     const [state, setField] = useModuleState("nf-import", {
         root: "",
@@ -98,6 +100,7 @@ export default function useNfImport() {
             setField("folders", result.folders);
 
             const collected = [];
+            const total = result.rows.length;
 
             for (const entry of result.rows) {
                 if (cancel.current || !alive.current) break;
@@ -106,18 +109,21 @@ export default function useNfImport() {
 
                 if (!alive.current) return;
 
-                setField("rows", [...collected]);
-                setProgress({
-                    done: collected.length,
-                    total: result.rows.length,
-                    state: "Analisando XMLs"
-                });
+                if (collected.length % UI_BATCH_SIZE === 0) {
+                    setField("rows", [...collected]);
+                    setProgress({
+                        done: collected.length,
+                        total,
+                        state: "Analisando XMLs"
+                    });
+                }
             }
 
             if (alive.current) {
+                setField("rows", [...collected]);
                 setProgress({
                     done: collected.length,
-                    total: result.rows.length,
+                    total,
                     state: cancel.current ? "Interrompido" : "Concluído"
                 });
             }
