@@ -106,19 +106,6 @@ function listProducts(filters = {}) {
 }
 
 
-function getDistinctValues(field) {
-    if (!PRODUCT_CATALOG_FIELDS.includes(field)) {
-        throw new Error("Campo nao permitido: " + field);
-    }
-
-
-    const database = getDatabase();
-
-
-    return database.prepare("\n            SELECT DISTINCT \"" + field + "\" AS value\n            FROM product_catalog\n            WHERE \"" + field + "\" IS NOT NULL\n              AND TRIM(\"" + field + "\") <> ''\n            ORDER BY \"" + field + "\" ASC\n            LIMIT ?\n        ").all(MAX_FILTER_VALUES).map((row) => row.value);
-}
-
-
 function getUniqueFilterValues(field) {
     if (field === "laboratory") {
         return getUnifiedLaboratoryOptions(getDatabase());
@@ -402,13 +389,6 @@ function chunkItems(items, size) {
 
 
     return chunks;
-}
-
-
-function yieldToEventLoop() {
-    return new Promise((resolve) => {
-        setImmediate(resolve);
-    });
 }
 
 
@@ -696,7 +676,6 @@ function syncQuarantineFromKeys(keys = []) {
 
 module.exports = {
     listProducts,
-    getDistinctValues,
     getUniqueFilterValues,
     createImportHistory,
     finishImportHistory,

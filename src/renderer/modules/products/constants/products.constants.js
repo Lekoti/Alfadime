@@ -110,6 +110,7 @@ export const PRODUCT_COLUMNS = [
 
 
 
+
 export const DEFAULT_VISIBLE_PRODUCT_COLUMNS =
     PRODUCT_COLUMNS
         .filter((column) => column.defaultVisible)
@@ -117,30 +118,6 @@ export const DEFAULT_VISIBLE_PRODUCT_COLUMNS =
 
 
 
+
 export const DEFAULT_PRODUCT_COLUMN_ORDER =
     PRODUCT_COLUMNS.map((column) => column.key);
-
-
-
-export const FILTER_FIELDS = [
-    {
-        key: "branch",
-        label: "Filial"
-    },
-    {
-        key: "laboratory",
-        label: "Laboratório"
-    },
-    {
-        key: "brand",
-        label: "Marca"
-    },
-    {
-        key: "group_code",
-        label: "Grupo"
-    },
-    {
-        key: "category_code",
-        label: "Categoria"
-    }
-];
