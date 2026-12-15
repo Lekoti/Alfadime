@@ -55,6 +55,16 @@ function normalizeBoolean(value) {
 
 
 function normalizeNumber(value) {
+    if (value === null || value === undefined) {
+        return null;
+    }
+
+
+    if (typeof value === "number") {
+        return Number.isFinite(value) ? value : null;
+    }
+
+
     const text = normalizeText(value);
 
 
@@ -63,9 +73,24 @@ function normalizeNumber(value) {
     }
 
 
-    const normalized = text
-        .replace(/\./g, "")
-        .replace(",", ".");
+    let normalized = text.replace(/\s/g, "");
+    const hasComma = normalized.includes(",");
+    const hasDot = normalized.includes(".");
+
+
+    if (hasComma && hasDot) {
+        normalized = normalized.replace(/\./g, "").replace(",", ".");
+    } else if (hasComma) {
+        normalized = normalized.replace(",", ".");
+    } else if (hasDot) {
+        const parts = normalized.split(".");
+        const last = parts[parts.length - 1];
+
+
+        if (parts.length > 2 || last.length === 3) {
+            normalized = normalized.replace(/\./g, "");
+        }
+    }
 
 
     const number = Number(normalized);
