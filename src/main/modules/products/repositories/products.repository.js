@@ -7,6 +7,8 @@ const { getMatchingGlobalLaboratoryCodes, getUnifiedLaboratoryOptions } = requir
 
 const MAX_FILTER_VALUES = 500;
 const SYNC_CHUNK_SIZE = 200;
+const QUARANTINE_MIN_CATALOG = 100;
+const QUARANTINE_MAX_RATIO = 0.3;
 
 const PRODUCT_COMPARISON_FIELDS = ["sirius_code","ean","sap_code","group_code","active_ingredient","commercial_name","manufacturer_code","brand","unit","standard_box","controls_lot","ms_registration","reference_code","therapeutic_class_code","height","width","length","category_code","active"];
 
@@ -473,6 +475,17 @@ async function syncQuarantineFromKeys(keys = []) {
         }
     }
 
+    const evaluated = missingProductIds.length + restoredProductIds.length;
+    const missingRatio = evaluated > 0 ? missingProductIds.length / evaluated : 0;
+    const blocked = evaluated >= QUARANTINE_MIN_CATALOG && missingRatio > QUARANTINE_MAX_RATIO;
+    const blockedMessage = blocked
+        ? "Quarentena ignorada: " + Math.round(missingRatio * 100) + "% do catalogo ficaria pendente (limite " + Math.round(QUARANTINE_MAX_RATIO * 100) + "%)."
+        : null;
+
+    if (blocked) {
+        console.warn("[QUARENTENA]", blockedMessage);
+    }
+
     const quarantineProduct = database.prepare("\n        INSERT INTO product_quarantine (\n            id,\n            product_id,\n            branch,\n            code,\n            ean,\n            commercial_name,\n            reason,\n            status,\n            detected_at,\n            created_at\n        )\n        SELECT\n            ?,\n            id,\n            branch,\n            code,\n            ean,\n            commercial_name,\n            'nao_encontrado_nas_planilhas',\n            'pendente',\n            ?,\n            ?\n        FROM product_catalog\n        WHERE id = ?\n          AND NOT EXISTS (\n              SELECT 1\n              FROM product_quarantine\n              WHERE product_id = ?\n                AND status = 'pendente'\n          )\n    ");
 
     const restoreQuarantine = database.prepare("\n        UPDATE product_quarantine\n        SET\n            status = 'restaurado',\n            resolved_at = ?\n        WHERE product_id = ?\n          AND status = 'pendente'\n    ");
@@ -494,9 +507,11 @@ async function syncQuarantineFromKeys(keys = []) {
         }
     });
 
-    for (const chunk of chunkItems(missingProductIds, SYNC_CHUNK_SIZE)) {
-        quarantineChunk(chunk);
-        await yieldToEventLoop();
+    if (!blocked) {
+        for (const chunk of chunkItems(missingProductIds, SYNC_CHUNK_SIZE)) {
+            quarantineChunk(chunk);
+            await yieldToEventLoop();
+        }
     }
 
     for (const chunk of chunkItems(restoredProductIds, SYNC_CHUNK_SIZE)) {
@@ -504,9 +519,9 @@ async function syncQuarantineFromKeys(keys = []) {
         await yieldToEventLoop();
     }
 
-    console.log("[QUARENTENA] resultado:", { quarantined, restored });
+    console.log("[QUARENTENA] resultado:", { quarantined, restored, blocked });
 
-    return { quarantined, restored };
+    return { quarantined, restored, blocked, blockedMessage };
 }
 
 module.exports = {
