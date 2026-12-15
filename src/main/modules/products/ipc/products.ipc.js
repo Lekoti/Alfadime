@@ -4,6 +4,7 @@ const { synchronizeDatabaseExcel } = require("../services/products-import.servic
 const { exportProductsAdvanced, countProductsForExport, getExportTemplates, saveExportTemplate, deleteExportTemplate } = require("../services/products-export.service");
 const { PRODUCTS_EXCEL_PATH } = require("../constants/products.config");
 const authHandler = require("../../auth/authHandler");
+const authorization = require("../../price-pending/price-pending-authorization");
 const { getSyncMetadata, setSyncMetadata } = require("../../../database/sync-metadata.repository");
 const { USER_ROLES } = require("../../auth/userRoles.constants");
 
@@ -42,20 +43,30 @@ function registerProductsIpc() {
 
     registered = true;
 
-    ipcMain.handle("products:list", (event, filters = {}) => {
-        const result = repository.listProducts(filters);
-        return result;
+    function handle(channel, check, work) {
+        ipcMain.handle(channel, (event, ...args) => {
+            check(authorization.context());
+            return work(...args);
+        });
+    }
+
+    const read = auth => auth.requireModule("products");
+    const edit = auth => auth.requireModule("products", "can_edit");
+    const remove = auth => auth.requireModule("products", "can_delete");
+
+    handle("products:list", read, (filters = {}) => {
+        return repository.listProducts(filters);
     });
 
-    ipcMain.handle("products:get-filter-options", (event, field) => {
+    handle("products:get-filter-options", read, (field) => {
         return repository.getUniqueFilterValues(field);
     });
 
-    ipcMain.handle("products:get-last-sync", () => {
+    handle("products:get-last-sync", read, () => {
         return getSyncMetadata("products");
     });
 
-    ipcMain.handle("products:sync-excel", async () => {
+    handle("products:sync-excel", edit, async () => {
         const user = requireSyncPermission();
 
         try {
@@ -84,23 +95,23 @@ function registerProductsIpc() {
         }
     });
 
-    ipcMain.handle("products:export-preview", (event, filters, columns) => {
+    handle("products:export-preview", read, (filters) => {
         return countProductsForExport(filters);
     });
 
-    ipcMain.handle("products:export-advanced", async (event, filters, columns) => {
+    handle("products:export-advanced", read, async (filters, columns) => {
         return await exportProductsAdvanced(filters, columns);
     });
 
-    ipcMain.handle("export:templates:get", (event, moduleKey) => {
+    handle("export:templates:get", read, (moduleKey) => {
         return getExportTemplates(moduleKey);
     });
 
-    ipcMain.handle("export:templates:save", (event, moduleKey, name, filters, columns) => {
+    handle("export:templates:save", edit, (moduleKey, name, filters, columns) => {
         return saveExportTemplate(moduleKey, name, filters, columns);
     });
 
-    ipcMain.handle("export:templates:delete", (event, moduleKey, templateId) => {
+    handle("export:templates:delete", remove, (moduleKey, templateId) => {
         return deleteExportTemplate(moduleKey, templateId);
     });
 }
