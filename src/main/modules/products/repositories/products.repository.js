@@ -1,4 +1,4 @@
-const crypto = require("node:crypto");
+﻿const crypto = require("node:crypto");
 
 const { getDatabase } = require("../../../database/connection");
 const { PRODUCT_CATALOG_FIELDS } = require("../constants/products.constants");
@@ -320,7 +320,7 @@ function yieldToEventLoop() {
     });
 }
 
-async function syncProducts(products = [], source = {}) {
+function syncProducts(products = [], source = {}) {
     const database = getDatabase();
     const now = new Date().toISOString();
     const syncableProducts = products.filter(isSyncableProduct);
@@ -430,12 +430,10 @@ async function syncProducts(products = [], source = {}) {
 
     for (const chunk of chunkItems(productsToInsert, SYNC_CHUNK_SIZE)) {
         insertChunk(chunk);
-        await yieldToEventLoop();
     }
 
     for (const chunk of chunkItems(productsToUpdate, SYNC_CHUNK_SIZE)) {
         updateChunk(chunk);
-        await yieldToEventLoop();
     }
 
     return {
@@ -448,7 +446,7 @@ async function syncProducts(products = [], source = {}) {
     };
 }
 
-async function syncQuarantineFromKeys(keys = []) {
+function syncQuarantineFromKeys(keys = []) {
     const database = getDatabase();
     const now = new Date().toISOString();
     const unionKeys = new Set(keys);
@@ -510,13 +508,11 @@ async function syncQuarantineFromKeys(keys = []) {
     if (!blocked) {
         for (const chunk of chunkItems(missingProductIds, SYNC_CHUNK_SIZE)) {
             quarantineChunk(chunk);
-            await yieldToEventLoop();
         }
     }
 
     for (const chunk of chunkItems(restoredProductIds, SYNC_CHUNK_SIZE)) {
         restoreChunk(chunk);
-        await yieldToEventLoop();
     }
 
     console.log("[QUARENTENA] resultado:", { quarantined, restored, blocked });
@@ -533,3 +529,4 @@ module.exports = {
     syncProducts,
     syncQuarantineFromKeys
 };
+

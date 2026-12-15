@@ -1,8 +1,9 @@
-const path = require("node:path");
+﻿const path = require("node:path");
 const XLSX = require("xlsx");
 
 const repository = require("../repositories/products.repository");
 const correctionsService = require("./products-corrections.service");
+const { getDatabase } = require("../../../database/connection");
 const purchasesImportService = require("../../purchases/purchases-import.service");
 
 const { PRODUCT_CATALOG_FIELDS, PRODUCT_CATALOG_IMPORT_COLUMNS, PRODUCT_CATALOG_REQUIRED_HEADERS } = require("../constants/products.constants");
@@ -195,33 +196,41 @@ async function persistProducts(products, source) {
         status: "processing"
     });
 
+    const database = getDatabase();
+
     try {
-        const result = await repository.syncProducts(products, {
-            fileName: source.fileName,
-            filePath: source.filePath
+        const runSync = database.transaction(() => {
+            const result = repository.syncProducts(products, {
+                fileName: source.fileName,
+                filePath: source.filePath
+            });
+
+            let correctionResult = { confirmed: 0, skipped: 0 };
+            let correctionsWarning = null;
+
+            try {
+                correctionResult = correctionsService.confirmCorrectionsFromExcel(
+                    buildExcelValueIndex(products)
+                );
+            } catch (correctionError) {
+                correctionsWarning = "Produtos sincronizados, mas houve falha ao confirmar correcoes: " + correctionError.message;
+            }
+
+            repository.finishImportHistory(importHistory.id, {
+                inserted_rows: result.inserted,
+                updated_rows: result.updated,
+                deactivated_rows: result.deactivated,
+                ignored_rows: source.invalidCount + (result.skipped || 0) + (result.duplicateRows || 0),
+                status: correctionsWarning ? "completed_with_warnings" : "completed",
+                error_message: correctionsWarning
+            });
+
+            return { result, correctionResult, correctionsWarning };
         });
 
-        let correctionResult = { confirmed: 0, skipped: 0 };
-        let correctionsWarning = null;
+        const outcome = runSync();
 
-        try {
-            correctionResult = correctionsService.confirmCorrectionsFromExcel(
-                buildExcelValueIndex(products)
-            );
-        } catch (correctionError) {
-            correctionsWarning = "Produtos sincronizados, mas houve falha ao confirmar correcoes: " + correctionError.message;
-        }
-
-        repository.finishImportHistory(importHistory.id, {
-            inserted_rows: result.inserted,
-            updated_rows: result.updated,
-            deactivated_rows: result.deactivated,
-            ignored_rows: source.invalidCount + (result.skipped || 0) + (result.duplicateRows || 0),
-            status: correctionsWarning ? "completed_with_warnings" : "completed",
-            error_message: correctionsWarning
-        });
-
-        return { result, correctionResult, correctionsWarning, importId: importHistory.id };
+        return { ...outcome, importId: importHistory.id };
     } catch (error) {
         repository.finishImportHistory(importHistory.id, {
             status: "error",
@@ -231,7 +240,6 @@ async function persistProducts(products, source) {
         throw error;
     }
 }
-
 async function synchronizeProductsExcel(filePath) {
     const loaded = await loadProductsFromExcel(filePath);
     const { result, correctionResult, correctionsWarning, importId } = await persistProducts(loaded.validProducts, {
@@ -447,3 +455,7 @@ module.exports = {
     synchronizeProductsExcel,
     synchronizeDatabaseExcel
 };
+
+
+
+
