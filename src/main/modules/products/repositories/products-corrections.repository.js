@@ -785,34 +785,62 @@ function revertCorrections(correctionIds = []) {
         );
     }
 
-    const results = [];
-    const errors = [];
+    const uniqueIds = [
+        ...new Set(
+            correctionIds
+                .map((id) => String(id || "").trim())
+                .filter(Boolean)
+        )
+    ];
 
-    for (const correctionId of correctionIds) {
-        try {
+    if (!uniqueIds.length) {
+        throw new Error(
+            "Nenhuma correcao valida foi selecionada."
+        );
+    }
+
+    const database = getDatabase();
+    const results = [];
+    let currentId = null;
+
+    const transaction = database.transaction(() => {
+        for (const correctionId of uniqueIds) {
+            currentId = correctionId;
             results.push(
                 revertCorrection(correctionId)
             );
-        } catch (error) {
-            console.error(
-                "Erro ao reverter correcao:",
-                correctionId,
-                error.message
-            );
-
-            errors.push({
-                id: correctionId,
-                error: error.message
-            });
         }
-    }
+    });
 
-    return {
-        success: errors.length === 0,
-        updated: results.length,
-        failed: errors.length,
-        errors
-    };
+    try {
+        transaction();
+
+        return {
+            success: true,
+            updated: results.length,
+            failed: 0,
+            errors: []
+        };
+    } catch (error) {
+        console.error(
+            "Erro ao reverter correcoes em lote:",
+            currentId,
+            error.message
+        );
+
+        return {
+            success: false,
+            updated: 0,
+            failed: uniqueIds.length,
+            rolledBack: true,
+            errors: [
+                {
+                    id: currentId,
+                    error: error.message
+                }
+            ]
+        };
+    }
 }
 
 function markCorrectionsAsSent(correctionIds = []) {
