@@ -125,52 +125,62 @@ function buildUnionKey(branch, value, type) {
     return `${normalizedBranch}|${type}|${normalizedValue}`;
 }
 
-async function synchronizeProductsExcel(filePath) {
-    console.log("=== INICIANDO IMPORTACAO PRODUTOS ===");
-    console.log("Caminho:", filePath);
-    console.log("Arquivo existe:", require("fs").existsSync(filePath));
-
+async function loadProductsFromExcel(filePath) {
     const fileName = path.basename(filePath);
     const startedAt = new Date().toISOString();
-    let importHistory;
+    const readResult = readExcelProducts(filePath);
+    const validProducts = [];
+    const errors = [];
+
+    for (let index = 0; index < readResult.rows.length; index++) {
+        const excelRow = readResult.rows[index];
+        const mappedRow = mapExcelRow(excelRow);
+        const product = normalizeProductCatalogRow(mappedRow);
+        const validationErrors = validateProductCatalogRow(product);
+
+        if (validationErrors.length > 0) {
+            errors.push({ row: index + 2, errors: validationErrors });
+            continue;
+        }
+
+        validProducts.push(product);
+
+        if (validProducts.length % 500 === 0) {
+            await yieldToEventLoop();
+        }
+    }
+
+    if (validProducts.length === 0) {
+        throw new Error("Nenhum produto valido foi encontrado no Excel.");
+    }
+
+    return {
+        fileName,
+        startedAt,
+        totalRows: readResult.rows.length,
+        validProducts,
+        errors,
+        sheetName: readResult.sheetName,
+        recognizedHeaders: readResult.recognizedHeaders,
+        ignoredHeaders: readResult.ignoredHeaders
+    };
+}
+
+async function persistProducts(products, source) {
+    const importHistory = repository.createImportHistory({
+        source_file_name: source.fileName,
+        source_file_path: source.filePath,
+        total_rows: source.totalRows,
+        valid_rows: products.length,
+        ignored_rows: source.invalidCount,
+        status: "processing"
+    });
 
     try {
-        const readResult = readExcelProducts(filePath);
-        const validProducts = [];
-        const errors = [];
-
-        for (let index = 0; index < readResult.rows.length; index++) {
-            const excelRow = readResult.rows[index];
-            const mappedRow = mapExcelRow(excelRow);
-            const product = normalizeProductCatalogRow(mappedRow);
-            const validationErrors = validateProductCatalogRow(product);
-
-            if (validationErrors.length > 0) {
-                errors.push({ row: index + 2, errors: validationErrors });
-                continue;
-            }
-
-            validProducts.push(product);
-
-            if (validProducts.length % 500 === 0) {
-                await yieldToEventLoop();
-            }
-        }
-
-        if (validProducts.length === 0) {
-            throw new Error("Nenhum produto valido foi encontrado no Excel.");
-        }
-
-        importHistory = repository.createImportHistory({
-            source_file_name: fileName,
-            source_file_path: filePath,
-            total_rows: readResult.rows.length,
-            valid_rows: validProducts.length,
-            ignored_rows: errors.length,
-            status: "processing"
+        const result = await repository.syncProducts(products, {
+            fileName: source.fileName,
+            filePath: source.filePath
         });
-
-        const result = await repository.syncProducts(validProducts, { fileName, filePath });
 
         let correctionResult = { confirmed: 0 };
         let correctionsWarning = null;
@@ -185,54 +195,63 @@ async function synchronizeProductsExcel(filePath) {
             inserted_rows: result.inserted,
             updated_rows: result.updated,
             deactivated_rows: result.deactivated,
-            ignored_rows: errors.length + (result.skipped || 0) + (result.duplicateRows || 0),
+            ignored_rows: source.invalidCount + (result.skipped || 0) + (result.duplicateRows || 0),
             status: correctionsWarning ? "completed_with_warnings" : "completed",
             error_message: correctionsWarning
         });
 
-        return {
-            success: true,
-            importId: importHistory.id,
-            fileName,
-            sheetName: readResult.sheetName,
-            totalRows: readResult.rows.length,
-            validRows: validProducts.length,
-            ignoredRows: errors.length + (result.skipped || 0) + (result.duplicateRows || 0),
-            insertedRows: result.inserted,
-            updatedRows: result.updated,
-            unchangedRows: result.unchanged,
-            duplicateRows: result.duplicateRows,
-            confirmedCorrections: correctionResult.confirmed,
-            warning: correctionsWarning,
-            recognizedHeaders: readResult.recognizedHeaders,
-            ignoredHeaders: readResult.ignoredHeaders,
-            errors,
-            startedAt,
-            finishedAt: new Date().toISOString(),
-            products: validProducts
-        };
+        return { result, correctionResult, correctionsWarning, importId: importHistory.id };
     } catch (error) {
-        if (importHistory) {
-            repository.finishImportHistory(importHistory.id, {
-                status: "error",
-                error_message: error.message
-            });
-        }
+        repository.finishImportHistory(importHistory.id, {
+            status: "error",
+            error_message: error.message
+        });
 
         throw error;
     }
+}
+
+async function synchronizeProductsExcel(filePath) {
+    const loaded = await loadProductsFromExcel(filePath);
+    const { result, correctionResult, correctionsWarning, importId } = await persistProducts(loaded.validProducts, {
+        fileName: loaded.fileName,
+        filePath,
+        totalRows: loaded.totalRows,
+        invalidCount: loaded.errors.length
+    });
+
+    return {
+        success: true,
+        importId,
+        fileName: loaded.fileName,
+        sheetName: loaded.sheetName,
+        totalRows: loaded.totalRows,
+        validRows: loaded.validProducts.length,
+        ignoredRows: loaded.errors.length + (result.skipped || 0) + (result.duplicateRows || 0),
+        insertedRows: result.inserted,
+        updatedRows: result.updated,
+        unchangedRows: result.unchanged,
+        duplicateRows: result.duplicateRows,
+        confirmedCorrections: correctionResult.confirmed,
+        warning: correctionsWarning,
+        recognizedHeaders: loaded.recognizedHeaders,
+        ignoredHeaders: loaded.ignoredHeaders,
+        errors: loaded.errors,
+        startedAt: loaded.startedAt,
+        finishedAt: new Date().toISOString(),
+        products: loaded.validProducts
+    };
 }
 
 async function synchronizeDatabaseExcel() {
     const { PRODUCTS_EXCEL_PATH } = require("../constants/products.config");
     const startedAt = new Date().toISOString();
 
-    const productsResult = await synchronizeProductsExcel(PRODUCTS_EXCEL_PATH);
+    const loaded = await loadProductsFromExcel(PRODUCTS_EXCEL_PATH);
     const purchasesReadResult = purchasesImportService.readPurchasesCurveRows(PURCHASES_CURVE_EXCEL_PATH);
 
     const unifiedProducts = [];
     const unifiedProductsByKey = new Map();
-    let fallbackIndex = 0;
 
     function getUnifiedProductKeys(product) {
         return [
@@ -312,7 +331,7 @@ async function synchronizeDatabaseExcel() {
         return existing;
     }
 
-    for (const product of productsResult.products) {
+    for (const product of loaded.validProducts) {
         addOrUpdateUnifiedProduct(product);
     }
 
@@ -357,9 +376,11 @@ async function synchronizeDatabaseExcel() {
         }
     }
 
-    const syncResult = await repository.syncProducts(unifiedProducts, {
-        fileName: productsResult.fileName,
-        filePath: PRODUCTS_EXCEL_PATH
+    const { result: syncResult, correctionsWarning } = await persistProducts(unifiedProducts, {
+        fileName: loaded.fileName,
+        filePath: PRODUCTS_EXCEL_PATH,
+        totalRows: loaded.totalRows,
+        invalidCount: loaded.errors.length
     });
 
     const purchasesResult = await purchasesImportService.synchronizePurchasesCurveExcel(
@@ -372,15 +393,16 @@ async function synchronizeDatabaseExcel() {
         success: true,
         startedAt,
         finishedAt: new Date().toISOString(),
+        warning: correctionsWarning,
         products: {
-            fileName: productsResult.fileName,
-            totalRows: productsResult.totalRows,
-            validRows: productsResult.validRows,
+            fileName: loaded.fileName,
+            totalRows: loaded.totalRows,
+            validRows: unifiedProducts.length,
             insertedRows: syncResult.inserted,
             updatedRows: syncResult.updated,
             unchangedRows: syncResult.unchanged,
             duplicateRows: syncResult.duplicateRows,
-            ignoredRows: productsResult.ignoredRows
+            ignoredRows: loaded.errors.length + (syncResult.skipped || 0) + (syncResult.duplicateRows || 0)
         },
         purchases: {
             fileName: purchasesResult.fileName,
