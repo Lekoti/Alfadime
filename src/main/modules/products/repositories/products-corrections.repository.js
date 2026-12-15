@@ -379,17 +379,6 @@ function listCorrections(filters = {}) {
         params
     } = buildCorrectionsQuery(filters);
 
-    const hasPagination =
-        filters.page !== undefined &&
-        filters.page !== null &&
-        filters.page !== "";
-
-    if (!hasPagination) {
-        return database
-            .prepare(query)
-            .all(...params);
-    }
-
     const pageSize = Math.min(
         Math.max(
             Number(filters.pageSize) ||
