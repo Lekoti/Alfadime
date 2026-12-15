@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-12-15T20:19:16.457Z",
+  "command": "node --test --test-reporter=tap tests\\price-pending-cell-edits-regression.cjs tests\\price-pending-charge-regression.cjs tests\\price-pending-dedup-export-regression.cjs tests\\price-pending-permissions-regression.cjs tests\\products-regression.cjs",
+  "exitCode": 0,
+  "summary": {
+    "total": 89,
+    "pass": 88,
+    "fail": 0,
+    "skipped": 1
+  },
+  "failures": [],
+  "ok": true
+}
