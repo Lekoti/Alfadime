@@ -35,10 +35,10 @@ function getActiveProducts() {
 
                 COALESCE(
                     NULLIF(
-                        TRIM(curve.cod_prod_global),
+                        TRIM(product_catalog.sirius_code),
                         ''
                     ),
-                    product_catalog.sirius_code
+                    curve.cod_prod_global
                 ) AS sirius_code,
 
 
