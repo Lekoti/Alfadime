@@ -5,8 +5,14 @@ import {
 } from "react";
 
 
+
 import CorrectionHistoryTable from
     "../components/CorrectionHistoryTable";
+
+
+import CorrectionsPagination from
+    "../components/CorrectionsPagination";
+
 
 
 import {
@@ -15,11 +21,12 @@ import {
     exportCorrectionsCsv,
     getCorrectionFilterOptions,
     getCsvExportBranches,
-    listCorrections,
+    listCorrectionsPage,
     markCorrectionsAsSent,
     revertCorrection,
     revertCorrections
 } from "../services/product-corrections.service";
+
 
 
 import {
@@ -27,10 +34,13 @@ import {
 } from "../../../hooks/useModuleState";
 
 
+
 import "../styles/product-corrections.css";
 
 
+
 const MODULE_ID = "product-corrections";
+
 
 
 const FIELD_LABELS = {
@@ -55,6 +65,7 @@ const FIELD_LABELS = {
 };
 
 
+
 const BRANCH_LABELS = {
     "DIMEBRAS PR": "DIMEBRAS PR — PRODUTOS_0001.csv",
     "ALFAMED MS": "ALFAMED MS — PRODUTOS_0002.csv",
@@ -62,6 +73,7 @@ const BRANCH_LABELS = {
     "DIMEBRAS MS": "DIMEBRAS MS — PRODUTOS_0005.csv",
     "DIMEBRAS SC": "DIMEBRAS SC — PRODUTOS_0006.csv"
 };
+
 
 
 const INITIAL_STATE = {
@@ -73,11 +85,13 @@ const INITIAL_STATE = {
 };
 
 
+
 function ProductCorrectionsPage() {
     const [state, setField] = useModuleState(
         MODULE_ID,
         INITIAL_STATE
     );
+
 
 
     const status = state.status;
@@ -87,12 +101,27 @@ function ProductCorrectionsPage() {
     const filtersPanelOpen = state.filtersPanelOpen;
 
 
+
     const [corrections, setCorrections] = useState([]);
+
+
+    const [page, setPage] = useState(1);
+
+
+    const [pagination, setPagination] = useState({
+        page: 1,
+        pageSize: 100,
+        total: 0,
+        totalPages: 1
+    });
+
+
     const [filterOptions, setFilterOptions] =
         useState({
             branches: [],
             fields: []
         });
+
 
     const [loading, setLoading] = useState(true);
     const [markingSent, setMarkingSent] =
@@ -104,10 +133,12 @@ function ProductCorrectionsPage() {
     const [success, setSuccess] = useState("");
 
 
+
     const [
         exportModalOpen,
         setExportModalOpen
     ] = useState(false);
+
 
 
     const [
@@ -116,10 +147,12 @@ function ProductCorrectionsPage() {
     ] = useState([]);
 
 
+
     const [
         exportBranch,
         setExportBranch
     ] = useState("");
+
 
 
     const [
@@ -128,10 +161,12 @@ function ProductCorrectionsPage() {
     ] = useState(false);
 
 
+
     const [
         loadingExportBranches,
         setLoadingExportBranches
     ] = useState(false);
+
 
 
     async function loadFilterOptions() {
@@ -140,12 +175,14 @@ function ProductCorrectionsPage() {
                 await getCorrectionFilterOptions();
 
 
+
             setFilterOptions({
                 branches: Array.isArray(
                     result?.branches
                 )
                     ? result.branches
                     : [],
+
 
                 fields: Array.isArray(
                     result?.fields
@@ -159,27 +196,45 @@ function ProductCorrectionsPage() {
     }
 
 
+
     async function loadCorrections() {
         try {
             setLoading(true);
             setError("");
 
 
-            const result = await listCorrections({
-                status,
-                branch,
-                field_name: fieldName,
-                search
-            });
+
+            const result =
+                await listCorrectionsPage({
+                    status,
+                    branch,
+                    field_name: fieldName,
+                    search,
+                    page
+                });
+
 
 
             const nextCorrections =
-                Array.isArray(result)
-                    ? result
+                Array.isArray(result?.rows)
+                    ? result.rows
                     : [];
 
 
+
             setCorrections(nextCorrections);
+
+
+
+            setPagination(
+                result?.pagination || {
+                    page: 1,
+                    pageSize: nextCorrections.length,
+                    total: nextCorrections.length,
+                    totalPages: 1
+                }
+            );
+
 
 
             setSelectedIds((currentIds) =>
@@ -194,6 +249,7 @@ function ProductCorrectionsPage() {
             console.error(loadError);
 
 
+
             setError(
                 loadError.message ||
                 "Não foi possível carregar o histórico."
@@ -204,13 +260,16 @@ function ProductCorrectionsPage() {
     }
 
 
+
     async function loadExportBranches() {
         try {
             setLoadingExportBranches(true);
 
 
+
             const result =
                 await getCsvExportBranches();
+
 
 
             const nextBranches = Array.isArray(result)
@@ -218,7 +277,9 @@ function ProductCorrectionsPage() {
                 : [];
 
 
+
             setExportBranches(nextBranches);
+
 
 
             setExportBranch((currentBranch) => {
@@ -230,10 +291,12 @@ function ProductCorrectionsPage() {
                 }
 
 
+
                 return "";
             });
         } catch (branchesError) {
             console.error(branchesError);
+
 
 
             setError(
@@ -246,9 +309,11 @@ function ProductCorrectionsPage() {
     }
 
 
+
     useEffect(() => {
         loadFilterOptions();
     }, []);
+
 
 
     useEffect(() => {
@@ -257,8 +322,10 @@ function ProductCorrectionsPage() {
         status,
         branch,
         fieldName,
-        search
+        search,
+        page
     ]);
+
 
 
     useEffect(() => {
@@ -266,6 +333,7 @@ function ProductCorrectionsPage() {
             loadExportBranches();
         }
     }, [exportModalOpen]);
+
 
 
     function setStatus(next) {
@@ -276,7 +344,9 @@ function ProductCorrectionsPage() {
                 : next
         );
         setSelectedIds([]);
+        setPage(1);
     }
+
 
 
     function setBranch(next) {
@@ -287,7 +357,9 @@ function ProductCorrectionsPage() {
                 : next
         );
         setSelectedIds([]);
+        setPage(1);
     }
+
 
 
     function setFieldName(next) {
@@ -298,7 +370,9 @@ function ProductCorrectionsPage() {
                 : next
         );
         setSelectedIds([]);
+        setPage(1);
     }
+
 
 
     function setSearch(next) {
@@ -309,7 +383,9 @@ function ProductCorrectionsPage() {
                 : next
         );
         setSelectedIds([]);
+        setPage(1);
     }
+
 
 
     function setFiltersPanelOpen(next) {
@@ -320,6 +396,7 @@ function ProductCorrectionsPage() {
                 : next
         );
     }
+
 
 
     const selectedCorrections = useMemo(
@@ -337,6 +414,7 @@ function ProductCorrectionsPage() {
     );
 
 
+
     const selectedPendingCorrections = useMemo(
         () =>
             selectedCorrections.filter(
@@ -348,6 +426,7 @@ function ProductCorrectionsPage() {
     );
 
 
+
     const selectedDoneCorrections = useMemo(
         () =>
             selectedCorrections.filter(
@@ -357,6 +436,7 @@ function ProductCorrectionsPage() {
             ),
         [selectedCorrections]
     );
+
 
 
     const summary = useMemo(
@@ -382,6 +462,7 @@ function ProductCorrectionsPage() {
     );
 
 
+
     function toggleSelection(id) {
         setSelectedIds((currentIds) =>
             currentIds.includes(id)
@@ -397,6 +478,7 @@ function ProductCorrectionsPage() {
     }
 
 
+
     function toggleAll(selectableCorrections) {
         const selectableIds =
             selectableCorrections.map(
@@ -405,11 +487,13 @@ function ProductCorrectionsPage() {
             );
 
 
+
         const allSelected =
             selectableIds.length > 0 &&
             selectableIds.every((id) =>
                 selectedIds.includes(id)
             );
+
 
 
         if (allSelected) {
@@ -421,8 +505,10 @@ function ProductCorrectionsPage() {
             );
 
 
+
             return;
         }
+
 
 
         setSelectedIds((currentIds) => [
@@ -434,9 +520,11 @@ function ProductCorrectionsPage() {
     }
 
 
+
     function clearSelection() {
         setSelectedIds([]);
     }
+
 
 
     async function handleMarkAsSent() {
@@ -446,8 +534,10 @@ function ProductCorrectionsPage() {
             );
 
 
+
             return;
         }
+
 
 
         const confirmed = window.confirm(
@@ -455,15 +545,18 @@ function ProductCorrectionsPage() {
         );
 
 
+
         if (!confirmed) {
             return;
         }
+
 
 
         try {
             setMarkingSent(true);
             setError("");
             setSuccess("");
+
 
 
             const result =
@@ -475,17 +568,21 @@ function ProductCorrectionsPage() {
                 );
 
 
+
             setSuccess(
                 `${result.updated} correção(ões) marcada(s) como feito/atualizado.`
             );
 
 
+
             clearSelection();
+
 
 
             await loadCorrections();
         } catch (markError) {
             console.error(markError);
+
 
 
             setError(
@@ -498,6 +595,7 @@ function ProductCorrectionsPage() {
     }
 
 
+
     async function handleRevertSelected() {
         if (!selectedDoneCorrections.length) {
             setError(
@@ -505,8 +603,10 @@ function ProductCorrectionsPage() {
             );
 
 
+
             return;
         }
+
 
 
         const confirmed = window.confirm(
@@ -514,15 +614,18 @@ function ProductCorrectionsPage() {
         );
 
 
+
         if (!confirmed) {
             return;
         }
+
 
 
         try {
             setDeleting(true);
             setError("");
             setSuccess("");
+
 
 
             const result = await revertCorrections(
@@ -532,17 +635,21 @@ function ProductCorrectionsPage() {
             );
 
 
+
             setSuccess(
                 `${result.updated} correção(ões) revertida(s) para o valor anterior.`
             );
 
 
+
             clearSelection();
+
 
 
             await loadCorrections();
         } catch (revertError) {
             console.error(revertError);
+
 
 
             setError(
@@ -555,14 +662,17 @@ function ProductCorrectionsPage() {
     }
 
 
+
     async function handleRevert(correction) {
         const fieldLabel =
             FIELD_LABELS[correction.field_name] ||
             correction.field_name;
 
 
+
         const previousValue =
             correction.old_value || "-";
+
 
 
         const confirmed = window.confirm(
@@ -570,9 +680,11 @@ function ProductCorrectionsPage() {
         );
 
 
+
         if (!confirmed) {
             return;
         }
+
 
 
         try {
@@ -581,9 +693,11 @@ function ProductCorrectionsPage() {
             setSuccess("");
 
 
+
             const result = await revertCorrection(
                 correction.id
             );
+
 
 
             setSuccess(
@@ -591,12 +705,15 @@ function ProductCorrectionsPage() {
             );
 
 
+
             clearSelection();
+
 
 
             await loadCorrections();
         } catch (revertError) {
             console.error(revertError);
+
 
 
             setError(
@@ -609,6 +726,7 @@ function ProductCorrectionsPage() {
     }
 
 
+
     async function handleDeleteSelected() {
         if (!selectedCorrections.length) {
             setError(
@@ -616,8 +734,10 @@ function ProductCorrectionsPage() {
             );
 
 
+
             return;
         }
+
 
 
         const deletableCorrections =
@@ -627,14 +747,17 @@ function ProductCorrectionsPage() {
             );
 
 
+
         if (!deletableCorrections.length) {
             setError(
                 "Somente correções pendentes podem ser excluídas. Correções feitas devem ser revertidas antes."
             );
 
 
+
             return;
         }
+
 
 
         const confirmed = window.confirm(
@@ -642,15 +765,18 @@ function ProductCorrectionsPage() {
         );
 
 
+
         if (!confirmed) {
             return;
         }
+
 
 
         try {
             setDeleting(true);
             setError("");
             setSuccess("");
+
 
 
             const result =
@@ -662,17 +788,21 @@ function ProductCorrectionsPage() {
                 );
 
 
+
             setSuccess(
                 `${result.deleted} correção(ões) excluída(s) definitivamente.`
             );
 
 
+
             clearSelection();
+
 
 
             await loadCorrections();
         } catch (deleteError) {
             console.error(deleteError);
+
 
 
             setError(
@@ -685,6 +815,7 @@ function ProductCorrectionsPage() {
     }
 
 
+
     async function handleExportCsv() {
         if (!exportBranch) {
             setError(
@@ -692,8 +823,10 @@ function ProductCorrectionsPage() {
             );
 
 
+
             return;
         }
+
 
 
         try {
@@ -702,9 +835,11 @@ function ProductCorrectionsPage() {
             setSuccess("");
 
 
+
             const result = exportBranch === "all"
                 ? await exportAllCorrectionsCsv()
                 : await exportCorrectionsCsv(exportBranch);
+
 
 
             if (result?.cancelled) {
@@ -712,9 +847,11 @@ function ProductCorrectionsPage() {
             }
 
 
+
             const files = Array.isArray(result?.files)
                 ? result.files
                 : [];
+
 
 
             setSuccess(
@@ -724,9 +861,11 @@ function ProductCorrectionsPage() {
             );
 
 
+
             setExportModalOpen(false);
         } catch (exportError) {
             console.error(exportError);
+
 
 
             setError(
@@ -739,6 +878,7 @@ function ProductCorrectionsPage() {
     }
 
 
+
     function clearFilters() {
         setStatus("");
         setBranch("");
@@ -748,12 +888,14 @@ function ProductCorrectionsPage() {
     }
 
 
+
     return (
         <main className="product-corrections-page">
             <header className="product-corrections-header">
                 <div className="product-corrections-header-title">
                     <h1>Correções de Produtos</h1>
                 </div>
+
 
 
                 <div className="corrections-header-actions">
@@ -774,10 +916,12 @@ function ProductCorrectionsPage() {
             </header>
 
 
+
             {filtersPanelOpen && (
                 <section className="corrections-floating-panel">
                     <div className="corrections-floating-panel-header">
                         <strong>Filtros e ações</strong>
+
 
 
                         <button
@@ -793,6 +937,7 @@ function ProductCorrectionsPage() {
                     </div>
 
 
+
                     <div className="corrections-panel-actions-bar">
                         <button
                             type="button"
@@ -804,6 +949,7 @@ function ProductCorrectionsPage() {
                         >
                             Exportar CSV
                         </button>
+
 
 
                         <button
@@ -821,6 +967,7 @@ function ProductCorrectionsPage() {
                         </button>
 
 
+
                         <button
                             type="button"
                             className="corrections-panel-action-button"
@@ -834,6 +981,7 @@ function ProductCorrectionsPage() {
                                 ? "Processando..."
                                 : "Reverter Selecionados"}
                         </button>
+
 
 
                         <button
@@ -852,11 +1000,13 @@ function ProductCorrectionsPage() {
                     </div>
 
 
+
                     <section className="corrections-summary-inline">
                         <div className="corrections-summary-card">
                             <small>Total visível</small>
                             <strong>{summary.total}</strong>
                         </div>
+
 
 
                         <div className="corrections-summary-card pending">
@@ -865,10 +1015,12 @@ function ProductCorrectionsPage() {
                         </div>
 
 
+
                         <div className="corrections-summary-card sent">
                             <small>Feito / Atualizado</small>
                             <strong>{summary.sent}</strong>
                         </div>
+
 
 
                         <div className="corrections-summary-card confirmed">
@@ -878,11 +1030,13 @@ function ProductCorrectionsPage() {
                     </section>
 
 
+
                     <section className="corrections-filters">
                         <div className="corrections-search">
                             <label htmlFor="corrections-search">
                                 Buscar produto
                             </label>
+
 
 
                             <input
@@ -899,10 +1053,12 @@ function ProductCorrectionsPage() {
                         </div>
 
 
+
                         <div className="corrections-filter-field">
                             <label htmlFor="corrections-status">
                                 Status
                             </label>
+
 
 
                             <select
@@ -933,10 +1089,12 @@ function ProductCorrectionsPage() {
                         </div>
 
 
+
                         <div className="corrections-filter-field">
                             <label htmlFor="corrections-branch">
                                 Filial
                             </label>
+
 
 
                             <select
@@ -953,6 +1111,7 @@ function ProductCorrectionsPage() {
                                 </option>
 
 
+
                                 {filterOptions.branches.map(
                                     (item) => (
                                         <option
@@ -967,10 +1126,12 @@ function ProductCorrectionsPage() {
                         </div>
 
 
+
                         <div className="corrections-filter-field">
                             <label htmlFor="corrections-field">
                                 Campo corrigido
                             </label>
+
 
 
                             <select
@@ -985,6 +1146,7 @@ function ProductCorrectionsPage() {
                                 <option value="">
                                     Todos os campos
                                 </option>
+
 
 
                                 {filterOptions.fields.map(
@@ -1002,6 +1164,7 @@ function ProductCorrectionsPage() {
                         </div>
 
 
+
                         <button
                             type="button"
                             className="corrections-clear-filters-button"
@@ -1014,11 +1177,13 @@ function ProductCorrectionsPage() {
             )}
 
 
+
             {error && (
                 <div className="corrections-error">
                     <strong>Erro:</strong> {error}
                 </div>
             )}
+
 
 
             {success && (
@@ -1028,6 +1193,7 @@ function ProductCorrectionsPage() {
             )}
 
 
+
             <section className="corrections-card">
                 <div className="corrections-card-header">
                     <strong>
@@ -1035,10 +1201,12 @@ function ProductCorrectionsPage() {
                     </strong>
 
 
+
                     <span>
-                        {corrections.length} registros
+                        {pagination.total} registros
                     </span>
                 </div>
+
 
 
                 {loading ? (
@@ -1053,7 +1221,21 @@ function ProductCorrectionsPage() {
                         onToggleAll={toggleAll}
                     />
                 )}
+
+
+
+                {!loading && (
+                    <CorrectionsPagination
+                        page={pagination.page}
+                        totalPages={pagination.totalPages}
+                        total={pagination.total}
+                        pageSize={pagination.pageSize}
+                        loading={loading}
+                        onPageChange={setPage}
+                    />
+                )}
             </section>
+
 
 
             {exportModalOpen && (
@@ -1078,9 +1260,11 @@ function ProductCorrectionsPage() {
                                 </span>
 
 
+
                                 <h2>
                                     Exportar CSV de Correções
                                 </h2>
+
 
 
                                 <p>
@@ -1088,6 +1272,7 @@ function ProductCorrectionsPage() {
                                     com correções Feito / Atualizado.
                                 </p>
                             </div>
+
 
 
                             <button
@@ -1102,11 +1287,13 @@ function ProductCorrectionsPage() {
                         </header>
 
 
+
                         <div className="corrections-export-modal-body">
                             <div className="corrections-export-info">
                                 <strong>
                                     Padrão de arquivos
                                 </strong>
+
 
 
                                 <span>
@@ -1116,11 +1303,13 @@ function ProductCorrectionsPage() {
                             </div>
 
 
+
                             <label
                                 className="corrections-export-field"
                                 htmlFor="corrections-export-branch"
                             >
                                 <span>Filial para exportar</span>
+
 
 
                                 <select
@@ -1141,9 +1330,11 @@ function ProductCorrectionsPage() {
                                     </option>
 
 
+
                                     <option value="all">
                                         Todas as filiais disponíveis
                                     </option>
+
 
 
                                     {exportBranches.map(
@@ -1161,6 +1352,7 @@ function ProductCorrectionsPage() {
                             </label>
 
 
+
                             {loadingExportBranches ? (
                                 <div className="corrections-export-loading">
                                     Carregando filiais disponíveis...
@@ -1175,6 +1367,7 @@ function ProductCorrectionsPage() {
                         </div>
 
 
+
                         <footer className="corrections-export-modal-actions">
                             <button
                                 type="button"
@@ -1186,6 +1379,7 @@ function ProductCorrectionsPage() {
                             >
                                 Cancelar
                             </button>
+
 
 
                             <button
@@ -1209,6 +1403,7 @@ function ProductCorrectionsPage() {
         </main>
     );
 }
+
 
 
 export default ProductCorrectionsPage;
