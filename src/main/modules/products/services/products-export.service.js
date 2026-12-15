@@ -206,15 +206,18 @@ function getProductsForExport(filters = {}) {
                     ORDER BY curve.empresa ASC
                     LIMIT 1
                 ) AS code,
-                (
-                    SELECT curve.cod_prod_global
-                    FROM product_purchase_curve AS curve
-                    WHERE curve.product_id = pc.id
-                        AND curve.cod_prod_global IS NOT NULL
-                        AND TRIM(CAST(curve.cod_prod_global AS TEXT)) <> ''
-                        AND CAST(curve.cod_prod_global AS TEXT) <> '1'
-                    ORDER BY curve.empresa ASC
-                    LIMIT 1
+                COALESCE(
+                    NULLIF(TRIM(CAST(pc.sirius_code AS TEXT)), ''),
+                    (
+                        SELECT curve.cod_prod_global
+                        FROM product_purchase_curve AS curve
+                        WHERE curve.product_id = pc.id
+                            AND curve.cod_prod_global IS NOT NULL
+                            AND TRIM(CAST(curve.cod_prod_global AS TEXT)) <> ''
+                            AND CAST(curve.cod_prod_global AS TEXT) <> '1'
+                        ORDER BY curve.empresa ASC
+                        LIMIT 1
+                    )
                 ) AS sirius_code
             FROM product_catalog AS pc
             ${whereClause}
