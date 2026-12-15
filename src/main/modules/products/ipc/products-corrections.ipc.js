@@ -2,18 +2,15 @@ const {
     ipcMain
 } = require("electron");
 
-
 const service = require(
     "../services/products-corrections.service"
 );
-
 
 const {
     exportCorrectionsExcel
 } = require(
     "../services/products-corrections-export.service"
 );
-
 
 const {
     getAvailableBranchesForExport,
@@ -23,224 +20,94 @@ const {
     "../services/products-corrections-single-export.service"
 );
 
-
-const authHandler = require(
-    "../../auth/authHandler"
+const authorization = require(
+    "../../price-pending/price-pending-authorization"
 );
-
-const {
-    USER_ROLES
-} = require(
-    "../../auth/userRoles.constants"
-);
-
 
 let registered = false;
-
-
-function getAuthenticatedUser() {
-    return authHandler.getAuthenticatedUser();
-}
-
-
-function requireCorrectionPermission() {
-    const user = getAuthenticatedUser();
-
-    if (!user) {
-        throw new Error(
-            "Usuário não autenticado."
-        );
-    }
-
-    const role = String(
-        user.role || ""
-    ).toLowerCase();
-
-    if (
-        ![
-            USER_ROLES.CREATOR,
-            USER_ROLES.ADMIN,
-            USER_ROLES.EDITOR
-        ].includes(role)
-    ) {
-        throw new Error(
-            "Você não tem permissão para alterar correções de produtos."
-        );
-    }
-
-    return user;
-}
-
 
 function registerProductCorrectionsIpc() {
     if (registered) {
         return;
     }
 
-
     registered = true;
 
+    function handle(channel, check, work) {
+        ipcMain.handle(channel, (event, ...args) => {
+            check(authorization.context());
+            return work(...args);
+        });
+    }
 
-    ipcMain.handle(
-        "product-corrections:list",
-        (event, filters = {}) => {
-            return service.listCorrections(filters);
-        }
-    );
+    const read = auth => auth.requireModule("products");
+    const edit = auth => auth.requireModule("products", "can_edit");
+    const remove = auth => auth.requireModule("products", "can_delete");
 
+    handle("product-corrections:list", read, (filters = {}) => {
+        return service.listCorrections(filters);
+    });
 
-    ipcMain.handle(
-        "product-corrections:filter-options",
-        () => {
-            return service.getCorrectionFilterOptions();
-        }
-    );
+    handle("product-corrections:filter-options", read, () => {
+        return service.getCorrectionFilterOptions();
+    });
 
+    handle("product-corrections:create", edit, (data) => {
+        return service.createCorrection(data);
+    });
 
-    ipcMain.handle(
-        "product-corrections:create",
-        (event, data) => {
-            requireCorrectionPermission();
+    handle("product-corrections:cancel", remove, (id) => {
+        return service.cancelCorrection(id);
+    });
 
-            return service.createCorrection(data);
-        }
-    );
+    handle("product-corrections:cancel-many", remove, (ids = []) => {
+        return service.cancelCorrections(ids);
+    });
 
+    handle("product-corrections:revert", edit, (id) => {
+        return service.revertCorrection(id);
+    });
 
-    ipcMain.handle(
-        "product-corrections:cancel",
-        (event, id) => {
-            requireCorrectionPermission();
+    handle("product-corrections:revert-many", edit, (ids = []) => {
+        return service.revertCorrections(ids);
+    });
 
-            return service.cancelCorrection(id);
-        }
-    );
+    handle("product-corrections:mark-sent", edit, (correctionIds = []) => {
+        return service.markCorrectionsAsSent(correctionIds);
+    });
 
+    handle("product-corrections:pending-by-products", read, (productIds = []) => {
+        return service.getPendingCorrectionsForProducts(productIds);
+    });
 
-    ipcMain.handle(
-        "product-corrections:cancel-many",
-        (event, ids = []) => {
-            requireCorrectionPermission();
+    handle("product-corrections:fields", read, () => {
+        return service.getCorrectableFields();
+    });
 
-            return service.cancelCorrections(ids);
-        }
-    );
+    handle("product-corrections:bulk-targets", read, (ean, fields = []) => {
+        return service.getBulkCorrectionTargets(ean, fields);
+    });
 
+    handle("product-corrections:create-bulk", edit, (data = {}) => {
+        return service.createBulkCorrections(data);
+    });
 
-    ipcMain.handle(
-        "product-corrections:revert",
-        (event, id) => {
-            requireCorrectionPermission();
+    handle("product-corrections:export-csv-branches", read, () => {
+        return getAvailableBranchesForExport();
+    });
 
-            return service.revertCorrection(id);
-        }
-    );
+    handle("product-corrections:export-csv", read, (branch) => {
+        return exportCorrectionsCsv(branch);
+    });
 
+    handle("product-corrections:export-csv-all", read, () => {
+        return exportAllCorrectionsCsv();
+    });
 
-    ipcMain.handle(
-        "product-corrections:revert-many",
-        (event, ids = []) => {
-            requireCorrectionPermission();
-
-            return service.revertCorrections(ids);
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:mark-sent",
-        (event, correctionIds = []) => {
-            requireCorrectionPermission();
-
-            return service.markCorrectionsAsSent(
-                correctionIds
-            );
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:pending-by-products",
-        (event, productIds = []) => {
-            return service.getPendingCorrectionsForProducts(
-                productIds
-            );
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:fields",
-        () => {
-            return service.getCorrectableFields();
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:bulk-targets",
-        (event, ean, fields = []) => {
-            requireCorrectionPermission();
-
-            return service.getBulkCorrectionTargets(
-                ean,
-                fields
-            );
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:create-bulk",
-        (event, data = {}) => {
-            requireCorrectionPermission();
-
-            return service.createBulkCorrections(
-                data
-            );
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:export-csv-branches",
-        () => {
-            return getAvailableBranchesForExport();
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:export-csv",
-        (event, branch) => {
-            requireCorrectionPermission();
-
-            return exportCorrectionsCsv(branch);
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:export-csv-all",
-        () => {
-            requireCorrectionPermission();
-
-            return exportAllCorrectionsCsv();
-        }
-    );
-
-
-    ipcMain.handle(
-        "product-corrections:export-excel",
-        (event, filters = {}, columns = []) => {
-            return exportCorrectionsExcel(
-                filters,
-                columns
-            );
-        }
-    );
+    handle("product-corrections:export-excel", read, (filters = {}, columns = []) => {
+        return exportCorrectionsExcel(filters, columns);
+    });
 }
-
 
 module.exports = {
     registerProductCorrectionsIpc
