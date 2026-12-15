@@ -1,0 +1,57 @@
+.corrections-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-top: 1px solid #e2e6ea;
+    background: #ffffff;
+}
+
+
+.corrections-pagination-info {
+    font-size: 13px;
+    color: #5b6570;
+}
+
+
+.corrections-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+
+.corrections-pagination-button {
+    min-width: 36px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #d5dbe1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #2f3a45;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+
+.corrections-pagination-button:hover:not(:disabled) {
+    background: #f2f4f7;
+    border-color: #b9c2cc;
+}
+
+
+.corrections-pagination-button.active {
+    background: #1f5eff;
+    border-color: #1f5eff;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+
+.corrections-pagination-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
