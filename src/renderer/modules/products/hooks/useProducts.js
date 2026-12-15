@@ -50,7 +50,6 @@ export function useProducts(filters = INITIAL_FILTERS) {
 
     const prevFiltersRef = useRef(null);
     const requestIdRef = useRef(0);
-    const loadingRef = useRef(false);
     const searchTimerRef = useRef(null);
     const filtersRef = useRef(filters);
 
@@ -75,16 +74,10 @@ export function useProducts(filters = INITIAL_FILTERS) {
 
 
     const loadProducts = useCallback(async (filtersToLoad = filtersRef.current) => {
-        if (loadingRef.current) {
-            return;
-        }
-
-
         const requestId = requestIdRef.current + 1;
 
 
         requestIdRef.current = requestId;
-        loadingRef.current = true;
 
 
         setLoading(true);
@@ -130,9 +123,6 @@ export function useProducts(filters = INITIAL_FILTERS) {
             if (requestId === requestIdRef.current) {
                 setLoading(false);
             }
-
-
-            loadingRef.current = false;
         }
     }, []);
 

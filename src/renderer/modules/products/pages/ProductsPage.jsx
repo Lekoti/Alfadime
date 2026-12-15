@@ -108,7 +108,7 @@ function ProductsPage() {
         setField("filters", {
             ...nextFilters,
             page: 1,
-            pageSize: 50
+            pageSize: nextFilters.pageSize || filters.pageSize || 50
         });
     }
 
@@ -117,7 +117,7 @@ function ProductsPage() {
         setField("filters", {
             ...filters,
             page,
-            pageSize: 50
+            pageSize: filters.pageSize || 50
         });
     }
 

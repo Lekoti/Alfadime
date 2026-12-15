@@ -3,20 +3,20 @@ function formatValue(product, column) {
 
 
     if (
-        column.type === "boolean"
-    ) {
-        return Number(value) === 1
-            ? "Sim"
-            : "Não";
-    }
-
-
-    if (
         value === null ||
         value === undefined ||
         value === ""
     ) {
         return "-";
+    }
+
+
+    if (
+        column.type === "boolean"
+    ) {
+        return Number(value) === 1
+            ? "Sim"
+            : "Não";
     }
 
 

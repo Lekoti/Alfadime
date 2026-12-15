@@ -26,6 +26,7 @@ const {
 
 
 const ALLOWED_EXPORT_MODULE_KEYS = [
+    "products",
     "PRODUTOS"
 ];
 
@@ -45,7 +46,16 @@ function buildExportFilters(filters = {}) {
     let whereClause = "WHERE 1 = 1";
     const params = [];
 
-    if (filters.active !== "" && filters.active !== undefined) {
+    if (filters.active === "quarantine") {
+        whereClause += `
+            AND EXISTS (
+                SELECT 1
+                FROM product_quarantine AS pq
+                WHERE pq.product_id = pc.id
+                    AND pq.status = 'pendente'
+            )
+        `;
+    } else if (filters.active !== "" && filters.active !== undefined) {
         whereClause += " AND pc.active = ?";
         params.push(toSafeNumber(filters.active, 0));
     }

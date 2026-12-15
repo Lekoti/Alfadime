@@ -8,7 +8,8 @@ function ProductFilters({ filters, onFiltersChange }) {
         branch: [],
         laboratory: [],
         group_code: [],
-        category_code: []
+        category_code: [],
+        brand: []
     });
 
 
@@ -24,7 +25,8 @@ function ProductFilters({ filters, onFiltersChange }) {
                     "branch",
                     "laboratory",
                     "group_code",
-                    "category_code"
+                    "category_code",
+                    "brand"
                 ];
 
 
@@ -141,6 +143,25 @@ function ProductFilters({ filters, onFiltersChange }) {
                     {options.laboratory.map((item) => (
                         <option key={item.code} value={item.code}>
                             {item.name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+
+
+
+            <div className="products-filter-field">
+                <label>Marca</label>
+                <select
+                    value={filters.brand}
+                    onChange={(event) =>
+                        update("brand", event.target.value)
+                    }
+                >
+                    <option value="">Todas</option>
+                    {options.brand.map((item) => (
+                        <option key={item} value={item}>
+                            {item}
                         </option>
                     ))}
                 </select>
