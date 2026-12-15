@@ -13,6 +13,13 @@ const MAX_FILTER_OPTIONS = 500;
 const DEFAULT_CORRECTIONS_PAGE_SIZE = 100;
 const MAX_CORRECTIONS_PAGE_SIZE = 500;
 
+const CURVE_FIELD_MAP = {
+    ean: "cod_barras",
+    code: "cod_prod",
+    sirius_code: "cod_prod_global",
+    commercial_name: "descricao"
+};
+
 function getProductById(productId) {
     const database = getDatabase();
 
@@ -32,6 +39,28 @@ function assertEditableField(fieldName) {
             `Campo nao permitido: ${fieldName}`
         );
     }
+}
+
+function propagateToCurve(database, correction, value, now) {
+    const curveField = CURVE_FIELD_MAP[correction.field_name];
+
+    if (!curveField) {
+        return;
+    }
+
+    database
+        .prepare(`
+            UPDATE product_purchase_curve
+            SET
+                ${curveField} = ?,
+                updated_at = ?
+            WHERE product_id = ?
+        `)
+        .run(
+            value,
+            now,
+            correction.product_id
+        );
 }
 
 function createHistoryEntry(data) {
@@ -686,6 +715,13 @@ function revertCorrection(correctionId) {
                 correction.product_id
             );
 
+        propagateToCurve(
+            database,
+            correction,
+            correction.old_value,
+            now
+        );
+
         database
             .prepare(`
                 UPDATE product_corrections
@@ -848,6 +884,13 @@ function markCorrectionsAsSent(correctionIds = []) {
                     correction.product_id
                 );
 
+            propagateToCurve(
+                database,
+                correction,
+                newValue,
+                now
+            );
+
             database
                 .prepare(`
                     UPDATE product_corrections
@@ -909,9 +952,10 @@ function normalizeComparableValue(value) {
         .toUpperCase();
 }
 
-function confirmCorrectionsFromExcel() {
+function confirmCorrectionsFromExcel(excelIndex = null) {
     const database = getDatabase();
     const now = new Date().toISOString();
+    const hasExcelIndex = excelIndex instanceof Map;
 
     const corrections = database
         .prepare(`
@@ -940,7 +984,24 @@ function confirmCorrectionsFromExcel() {
         WHERE id = ?
     `);
 
+    function findExcelProduct(correction) {
+        if (!hasExcelIndex) {
+            return null;
+        }
+
+        const branch = String(correction.branch || "").trim();
+        const code = String(correction.code || "").trim();
+        const ean = String(correction.ean || "").trim();
+
+        return (
+            excelIndex.get(`${branch}|code|${code}`) ||
+            excelIndex.get(`${branch}|ean|${ean}`) ||
+            null
+        );
+    }
+
     let confirmed = 0;
+    let skipped = 0;
 
     const transaction = database.transaction(() => {
         for (const correction of corrections) {
@@ -952,17 +1013,36 @@ function confirmCorrectionsFromExcel() {
                 continue;
             }
 
-            const excelValue = normalizeComparableValue(
-                product[
-                    correction.field_name
-                ]
-            );
-
             const correctedValue = normalizeComparableValue(
                 correction.new_value
             );
 
-            if (excelValue === correctedValue) {
+            let sourceValue = product[correction.field_name];
+
+            if (hasExcelIndex) {
+                const excelProduct = findExcelProduct(correction);
+
+                if (!excelProduct) {
+                    skipped++;
+                    continue;
+                }
+
+                sourceValue = excelProduct[correction.field_name];
+            }
+
+            if (
+                sourceValue === null ||
+                sourceValue === undefined ||
+                normalizeComparableValue(sourceValue) === ""
+            ) {
+                skipped++;
+                continue;
+            }
+
+            if (
+                normalizeComparableValue(sourceValue) ===
+                correctedValue
+            ) {
                 confirmStatement.run(
                     now,
                     now,
@@ -990,7 +1070,8 @@ function confirmCorrectionsFromExcel() {
     transaction();
 
     return {
-        confirmed
+        confirmed,
+        skipped
     };
 }
 
