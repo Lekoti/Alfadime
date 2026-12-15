@@ -118,8 +118,10 @@ function getPendingCorrectionsForProducts(
     );
 }
 
-function confirmCorrectionsFromExcel() {
-    return repository.confirmCorrectionsFromExcel();
+function confirmCorrectionsFromExcel(excelIndex = null) {
+    return repository.confirmCorrectionsFromExcel(
+        excelIndex
+    );
 }
 
 function getCorrectableFields() {
@@ -155,6 +157,7 @@ function getBulkCorrectionTargets(ean, fields = []) {
         branch: product.branch,
         code: product.code,
         ean: product.ean,
+        active: Number(product.active) === 1,
         values: validFields.reduce(
             (result, fieldName) => {
                 result[fieldName] =
