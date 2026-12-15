@@ -1130,9 +1130,11 @@ function getProductsByEan(ean) {
         .prepare(`
             SELECT *
             FROM product_catalog
-            WHERE active = 1
-              AND ean = ?
-            ORDER BY branch ASC, code ASC
+            WHERE ean = ?
+            ORDER BY
+                CASE WHEN active = 1 THEN 0 ELSE 1 END,
+                branch ASC,
+                code ASC
             LIMIT ?
         `)
         .all(
