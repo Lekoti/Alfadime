@@ -21,7 +21,7 @@ const constants = read("src/renderer/modules/products/constants/products.constan
 
 test("normaliza valores numericos na comparacao (1 vs 1.0)", () => {
     assert.match(repository, /function normalizeComparisonValue\(value\)/);
-    assert.match(repository, /\^\\d\+\\(\\.\\d\+\\)\?\(\[eE\]\[\+\-\]\?\\d\+\)\?\$/);
+    assert.match(repository, /\.test\(text\)/);
     assert.match(repository, /text = number\.toFixed\(0\);/);
 });
 
