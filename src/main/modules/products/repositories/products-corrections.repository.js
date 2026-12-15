@@ -4,6 +4,8 @@ const {
     getDatabase
 } = require("../../../database/connection");
 
+const authHandler = require("../../auth/authHandler");
+
 const {
     CORRECTABLE_PRODUCT_FIELDS
 } = require("../constants/products-corrections.constants");
@@ -19,6 +21,21 @@ const CURVE_FIELD_MAP = {
     sirius_code: "cod_prod_global",
     commercial_name: "descricao"
 };
+
+function getCurrentUserName() {
+    const user = authHandler.getAuthenticatedUser();
+
+    if (!user) {
+        return null;
+    }
+
+    return (
+        user.username ||
+        user.name ||
+        user.email ||
+        null
+    );
+}
 
 function getProductById(productId) {
     const database = getDatabase();
@@ -109,7 +126,8 @@ function createHistoryEntry(data) {
             reason:
                 data.reason || null,
             changed_by:
-                data.changed_by || null,
+                data.changed_by ||
+                getCurrentUserName(),
             created_at: new Date().toISOString()
         });
 }
@@ -141,6 +159,7 @@ function createCorrection(data) {
 
     const database = getDatabase();
     const now = new Date().toISOString();
+    const changedBy = getCurrentUserName();
 
     const correction = {
         id: crypto.randomUUID(),
@@ -152,7 +171,7 @@ function createCorrection(data) {
         old_value: data.old_value ?? null,
         new_value: data.new_value,
         correction_reason: data.correction_reason,
-        corrected_by: data.corrected_by || null,
+        corrected_by: data.corrected_by || changedBy,
         status: "pending_excel",
         created_at: now,
         updated_at: now,
@@ -199,8 +218,7 @@ function createCorrection(data) {
                 old_value: existing.new_value,
                 new_value: correction.new_value,
                 reason:
-                    "Correcao atualizada no Alfadime.",
-                changed_by: null
+                    "Correcao atualizada no Alfadime."
             });
 
             return {
@@ -258,8 +276,7 @@ function createCorrection(data) {
             old_value: correction.old_value,
             new_value: correction.new_value,
             reason:
-                "Correcao registrada no Alfadime.",
-            changed_by: null
+                "Correcao registrada no Alfadime."
         });
 
         return correction;
@@ -536,8 +553,7 @@ function cancelCorrection(correctionId) {
             old_value: correction.new_value,
             new_value: correction.old_value,
             reason:
-                "Correcao excluida no Alfadime.",
-            changed_by: null
+                "Correcao excluida no Alfadime."
         });
     });
 
@@ -632,8 +648,7 @@ function cancelCorrections(correctionIds = []) {
                 old_value: correction.new_value,
                 new_value: correction.old_value,
                 reason:
-                    "Correcao excluida no Alfadime.",
-                changed_by: null
+                    "Correcao excluida no Alfadime."
             });
         }
 
@@ -746,8 +761,7 @@ function revertCorrection(correctionId) {
             old_value: correction.new_value,
             new_value: correction.old_value,
             reason:
-                "Correcao revertida para o valor anterior no Alfadime.",
-            changed_by: null
+                "Correcao revertida para o valor anterior no Alfadime."
         });
     });
 
@@ -827,6 +841,7 @@ function markCorrectionsAsSent(correctionIds = []) {
 
     const database = getDatabase();
     const now = new Date().toISOString();
+    const changedBy = getCurrentUserName();
 
     const placeholders = uniqueIds
         .map(() => "?")
@@ -897,12 +912,14 @@ function markCorrectionsAsSent(correctionIds = []) {
                     SET
                         status = 'sent_internal',
                         old_value = ?,
-                        updated_at = ?
+                        updated_at = ?,
+                        corrected_by = ?
                     WHERE id = ?
                 `)
                 .run(
                     String(oldValue),
                     now,
+                    changedBy,
                     correction.id
                 );
 
@@ -915,8 +932,7 @@ function markCorrectionsAsSent(correctionIds = []) {
                 old_value: String(oldValue),
                 new_value: newValue,
                 reason:
-                    "Correcao aplicada ao banco local do Alfadime.",
-                changed_by: null
+                    "Correcao aplicada ao banco local do Alfadime."
             });
 
             createHistoryEntry({
@@ -928,8 +944,7 @@ function markCorrectionsAsSent(correctionIds = []) {
                 old_value: String(oldValue),
                 new_value: newValue,
                 reason:
-                    "Correcao marcada como feito/atualizado.",
-                changed_by: null
+                    "Correcao marcada como feito/atualizado."
             });
 
             updated++;
@@ -1059,7 +1074,7 @@ function confirmCorrectionsFromExcel(excelIndex = null) {
                     new_value: correction.new_value,
                     reason:
                         "Planilha confirmada com o valor corrigido.",
-                    changed_by: null
+                    changed_by: "importacao-excel"
                 });
 
                 confirmed++;
