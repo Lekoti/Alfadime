@@ -89,6 +89,7 @@ function ProductsPage() {
         setFilterOptions
     ] = useState({
         branch: [],
+        laboratory: [],
         category_code: [],
         group_code: [],
         brand: []
@@ -100,6 +101,9 @@ function ProductsPage() {
         pagination,
         loading,
         error,
+        syncError,
+        syncing,
+        synchronize,
         lastSync
     } = useProducts(filters);
 
@@ -180,11 +184,13 @@ function ProductsPage() {
         try {
             const [
                 branchOptions,
+                laboratoryOptions,
                 categoryOptions,
                 groupOptions,
                 brandOptions
             ] = await Promise.all([
                 window.alfadime.products.getFilterOptions?.("branch") || [],
+                window.alfadime.products.getFilterOptions?.("laboratory") || [],
                 window.alfadime.products.getFilterOptions?.("category_code") || [],
                 window.alfadime.products.getFilterOptions?.("group_code") || [],
                 window.alfadime.products.getFilterOptions?.("brand") || []
@@ -193,6 +199,7 @@ function ProductsPage() {
 
             setFilterOptions({
                 branch: branchOptions,
+                laboratory: laboratoryOptions,
                 category_code: categoryOptions,
                 group_code: groupOptions,
                 brand: brandOptions
@@ -219,6 +226,18 @@ function ProductsPage() {
 
 
                 <div className="products-header-actions">
+                    <button
+                        type="button"
+                        className="products-sync-button"
+                        onClick={() => synchronize()}
+                        disabled={syncing || loading}
+                    >
+                        {syncing
+                            ? "Sincronizando..."
+                            : "Sincronizar"}
+                    </button>
+
+
                     <button
                         type="button"
                         className="products-filters-toggle"
@@ -291,6 +310,13 @@ function ProductsPage() {
             {error && (
                 <div className="products-error">
                     <strong>Erro:</strong> {error}
+                </div>
+            )}
+
+
+            {syncError && (
+                <div className="products-error">
+                    <strong>Erro de sincronização:</strong> {syncError}
                 </div>
             )}
 

@@ -1,4 +1,4 @@
-const { ipcMain } = require("electron");
+const { ipcMain, BrowserWindow } = require("electron");
 const repository = require("../repositories/products.repository");
 const { synchronizeDatabaseExcel } = require("../services/products-import.service");
 const { exportProductsAdvanced, countProductsForExport, getExportTemplates, saveExportTemplate, deleteExportTemplate } = require("../services/products-export.service");
@@ -34,6 +34,12 @@ function requireSyncPermission() {
     }
 
     return user;
+}
+
+function notifyProductsChanged() {
+    BrowserWindow.getAllWindows().forEach((window) => {
+        window.webContents.send("products:changed");
+    });
 }
 
 function registerProductsIpc() {
@@ -83,6 +89,8 @@ function registerProductsIpc() {
                 syncedBy: user.username || user.name || "",
                 source: PURCHASES_CURVE_EXCEL_PATH
             });
+
+            notifyProductsChanged();
 
             return {
                 products: productsResult,
