@@ -13,8 +13,75 @@ function getCorrectionsApi() {
 }
 
 
-export function listCorrections(filters = {}) {
-    return getCorrectionsApi().list(filters);
+let lastCorrectionsPagination = {
+    page: 1,
+    pageSize: 0,
+    total: 0,
+    totalPages: 1,
+    offset: 0
+};
+
+
+export async function listCorrections(filters = {}) {
+    const result = await getCorrectionsApi().list(
+        filters
+    );
+
+    if (Array.isArray(result)) {
+        lastCorrectionsPagination = {
+            page: 1,
+            pageSize: result.length,
+            total: result.length,
+            totalPages: 1,
+            offset: 0
+        };
+
+        return result;
+    }
+
+    lastCorrectionsPagination =
+        result?.pagination ||
+        lastCorrectionsPagination;
+
+    return Array.isArray(result?.rows)
+        ? result.rows
+        : [];
+}
+
+
+export function getCorrectionsPagination() {
+    return lastCorrectionsPagination;
+}
+
+
+export async function listCorrectionsPage(
+    filters = {}
+) {
+    const result = await getCorrectionsApi().list(
+        filters
+    );
+
+    if (Array.isArray(result)) {
+        return {
+            rows: result,
+            pagination: {
+                page: 1,
+                pageSize: result.length,
+                total: result.length,
+                totalPages: 1,
+                offset: 0
+            }
+        };
+    }
+
+    return {
+        rows: Array.isArray(result?.rows)
+            ? result.rows
+            : [],
+        pagination:
+            result?.pagination ||
+            lastCorrectionsPagination
+    };
 }
 
 
