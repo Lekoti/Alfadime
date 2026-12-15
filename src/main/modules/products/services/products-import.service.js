@@ -1,4 +1,4 @@
-﻿const path = require("node:path");
+const path = require("node:path");
 const XLSX = require("xlsx");
 
 const repository = require("../repositories/products.repository");
@@ -14,7 +14,7 @@ let PURCHASES_CURVE_EXCEL_PATH;
 try {
     ({ PURCHASES_CURVE_EXCEL_PATH } = require("../../purchases/purchases.config"));
 } catch (error) {
-    PURCHASES_CURVE_EXCEL_PATH = "\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx";
+    PURCHASES_CURVE_EXCEL_PATH = "\\\\\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx";
 }
 
 function normalizeHeader(value) {
@@ -202,7 +202,8 @@ async function persistProducts(products, source) {
         const runSync = database.transaction(() => {
             const result = repository.syncProducts(products, {
                 fileName: source.fileName,
-                filePath: source.filePath
+                filePath: source.filePath,
+                deactivateMissing: Boolean(source.deactivateMissing)
             });
 
             let correctionResult = { confirmed: 0, skipped: 0 };
@@ -261,6 +262,7 @@ async function synchronizeProductsExcel(filePath) {
         updatedRows: result.updated,
         unchangedRows: result.unchanged,
         duplicateRows: result.duplicateRows,
+        deactivatedRows: result.deactivated || 0,
         confirmedCorrections: correctionResult.confirmed,
         skippedCorrections: correctionResult.skipped || 0,
         warning: correctionsWarning,
@@ -410,7 +412,8 @@ async function synchronizeDatabaseExcel() {
         fileName: loaded.fileName,
         filePath: PRODUCTS_EXCEL_PATH,
         totalRows: loaded.totalRows,
-        invalidCount: loaded.errors.length
+        invalidCount: loaded.errors.length,
+        deactivateMissing: true
     });
 
     const purchasesResult = await purchasesImportService.synchronizePurchasesCurveExcel(
@@ -432,6 +435,7 @@ async function synchronizeDatabaseExcel() {
             updatedRows: syncResult.updated,
             unchangedRows: syncResult.unchanged,
             duplicateRows: syncResult.duplicateRows,
+            deactivatedRows: syncResult.deactivated || 0,
             ignoredRows: loaded.errors.length + (syncResult.skipped || 0) + (syncResult.duplicateRows || 0)
         },
         purchases: {
@@ -455,7 +459,3 @@ module.exports = {
     synchronizeProductsExcel,
     synchronizeDatabaseExcel
 };
-
-
-
-
