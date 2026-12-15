@@ -262,7 +262,8 @@ function automationHarness(initial = {}) {
             getStatus: () => ({ ...current }),
             tryLock: () => { current.running = true; return "owner"; }, heartbeat: () => true,
             finish: () => { current.running = false; },
-            setEnabled: value => { current.enabled = value; }, setIntervalHours() {}, clearLastError() {}
+            setEnabled: value => { current.enabled = value; }, setIntervalHours() {}, clearLastError() {},
+            isUserEnabled: () => true, recoverIfExpired() {}
         },
         "../industry-contacts/contacts-charge-favorites.service": {
             FIXED_FAVORITE_ID: "fixed",
@@ -276,7 +277,7 @@ function automationHarness(initial = {}) {
     return api;
 }
 test("automação publica snapshot final mesmo em execução com menos de um segundo", async () => {
-    const api = automationHarness(); const result = await api.runCharge(true);
+    const api = automationHarness(); const result = await api.runCharge(true, "test-user");
     assert.equal(result.success, true); assert.equal(api.getStatus().progress.current, 1); assert.equal(api.getStatus().progress.sent, 1);
 });
 test("reserva com lease não expirado é tratada como externa, não como interrupção comprovada", () => {
