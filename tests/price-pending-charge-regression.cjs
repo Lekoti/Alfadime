@@ -255,6 +255,9 @@ test("visão preserva isenção NAO TRABALHA", () => {
 function automationHarness(initial = {}) {
     let current = { enabled: true, running: false, recovery_required: false, next_allowed_ms: 0, ...initial };
     const api = load(path.join(root, "src/main/modules/price-pending/price-pending-automatic-charge.service.js"), {
+        "../auth/authHandler": {
+            getAuthenticatedUser: () => ({ id: "test", username: "agent", role: "creator" })
+        },
         "./price-pending-automatic-charge.repository": {
             getStatus: () => ({ ...current }),
             tryLock: () => { current.running = true; return "owner"; }, heartbeat: () => true,
