@@ -84,17 +84,21 @@ function registerProductsIpc() {
                 source: PRODUCTS_EXCEL_PATH
             });
 
-            setSyncMetadata({
-                moduleKey: "purchases",
-                syncedBy: user.username || user.name || "",
-                source: PURCHASES_CURVE_EXCEL_PATH
-            });
+            if (productsResult.purchases?.success !== false) {
+                setSyncMetadata({
+                    moduleKey: "purchases",
+                    syncedBy: user.username || user.name || "",
+                    source: PURCHASES_CURVE_EXCEL_PATH
+                });
+            }
 
             notifyProductsChanged();
 
             return {
-                products: productsResult,
-                purchases: productsResult.purchases
+                products: productsResult.products,
+                purchases: productsResult.purchases,
+                warning: productsResult.warning || null,
+                warnings: productsResult.warnings || null
             };
         } catch (error) {
             console.error("[DATABASE][SYNC] ERRO:", error.message);

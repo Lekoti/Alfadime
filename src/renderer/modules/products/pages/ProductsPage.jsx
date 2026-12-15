@@ -1,53 +1,23 @@
-import React, {
-    useState
-} from "react";
+import React, { useState } from "react";
 
-
-import ExportAdvancedModal from
-    "../../../shared/components/ExportAdvancedModal";
-
-
-import ProductColumnSelector from
-    "../components/ProductColumnSelector";
-
-
-import ProductFilters from
-    "../components/ProductFilters";
-
-
-import ProductPagination from
-    "../components/ProductPagination";
-
-
-import ProductTable from
-    "../components/ProductTable";
-
+import ExportAdvancedModal from "../../../shared/components/ExportAdvancedModal";
+import ProductColumnSelector from "../components/ProductColumnSelector";
+import ProductFilters from "../components/ProductFilters";
+import ProductPagination from "../components/ProductPagination";
+import ProductTable from "../components/ProductTable";
 
 import {
     DEFAULT_PRODUCT_COLUMN_ORDER,
     DEFAULT_VISIBLE_PRODUCT_COLUMNS,
     PRODUCT_COLUMNS
 } from "../constants/products.constants";
-
-
-import {
-    PRODUCTS_EXPORT_COLUMNS
-} from "../constants/products-export.constants";
-
-
-import {
-    useProducts
-} from "../hooks/useProducts";
-
-
+import { PRODUCTS_EXPORT_COLUMNS } from "../constants/products-export.constants";
+import { useProducts } from "../hooks/useProducts";
 import { useModuleState } from "../../../hooks/useModuleState";
-
 
 import "../styles/products.css";
 
-
 const MODULE_ID = "products";
-
 
 const INITIAL_STATE = {
     filters: {
@@ -67,34 +37,22 @@ const INITIAL_STATE = {
     filtersPanelOpen: false
 };
 
-
 function ProductsPage() {
     const [state, setField] = useModuleState(MODULE_ID, INITIAL_STATE);
-
 
     const filters = state.filters;
     const visibleColumns = state.visibleColumns;
     const columnOrder = state.columnOrder || DEFAULT_PRODUCT_COLUMN_ORDER;
     const filtersPanelOpen = state.filtersPanelOpen;
 
-
-    const [
-        exportModalOpen,
-        setExportModalOpen
-    ] = useState(false);
-
-
-    const [
-        filterOptions,
-        setFilterOptions
-    ] = useState({
+    const [exportModalOpen, setExportModalOpen] = useState(false);
+    const [filterOptions, setFilterOptions] = useState({
         branch: [],
         laboratory: [],
         category_code: [],
         group_code: [],
         brand: []
     });
-
 
     const {
         products,
@@ -107,7 +65,6 @@ function ProductsPage() {
         lastSync
     } = useProducts(filters);
 
-
     function updateFilters(nextFilters) {
         setField("filters", {
             ...nextFilters,
@@ -115,7 +72,6 @@ function ProductsPage() {
             pageSize: nextFilters.pageSize || filters.pageSize || 50
         });
     }
-
 
     function changePage(page) {
         setField("filters", {
@@ -125,36 +81,26 @@ function ProductsPage() {
         });
     }
 
-
     function setFiltersPanelOpen(next) {
         setField(
             "filtersPanelOpen",
-            typeof next === "function"
-                ? next(filtersPanelOpen)
-                : next
+            typeof next === "function" ? next(filtersPanelOpen) : next
         );
     }
-
 
     function setVisibleColumns(next) {
         setField(
             "visibleColumns",
-            typeof next === "function"
-                ? next(visibleColumns)
-                : next
+            typeof next === "function" ? next(visibleColumns) : next
         );
     }
-
 
     function setColumnOrder(next) {
         setField(
             "columnOrder",
-            typeof next === "function"
-                ? next(columnOrder)
-                : next
+            typeof next === "function" ? next(columnOrder) : next
         );
     }
-
 
     async function handleExport(exportData) {
         if (exportData?.type === "preview") {
@@ -164,7 +110,6 @@ function ProductsPage() {
             );
         }
 
-
         if (exportData?.type === "export") {
             return window.alfadime.export.productsAdvanced(
                 exportData.filters,
@@ -172,13 +117,8 @@ function ProductsPage() {
             );
         }
 
-
-        return window.alfadime.export.products(
-            filters,
-            exportData
-        );
+        return window.alfadime.export.products(filters, exportData);
     }
-
 
     async function loadFilterOptions() {
         try {
@@ -196,7 +136,6 @@ function ProductsPage() {
                 window.alfadime.products.getFilterOptions?.("brand") || []
             ]);
 
-
             setFilterOptions({
                 branch: branchOptions,
                 laboratory: laboratoryOptions,
@@ -209,13 +148,9 @@ function ProductsPage() {
         }
     }
 
-
     React.useEffect(() => {
-        if (exportModalOpen) {
-            loadFilterOptions();
-        }
-    }, [exportModalOpen]);
-
+        loadFilterOptions();
+    }, [lastSync]);
 
     return (
         <main className="products-page">
@@ -224,7 +159,6 @@ function ProductsPage() {
                     <h1>Produtos</h1>
                 </div>
 
-
                 <div className="products-header-actions">
                     <button
                         type="button"
@@ -232,40 +166,27 @@ function ProductsPage() {
                         onClick={() => synchronize()}
                         disabled={syncing || loading}
                     >
-                        {syncing
-                            ? "Sincronizando..."
-                            : "Sincronizar"}
+                        {syncing ? "Sincronizando..." : "Sincronizar"}
                     </button>
-
 
                     <button
                         type="button"
                         className="products-filters-toggle"
-                        onClick={() =>
-                            setFiltersPanelOpen(
-                                (current) => !current
-                            )
-                        }
+                        onClick={() => setFiltersPanelOpen((current) => !current)}
                     >
-                        {filtersPanelOpen
-                            ? "Fechar filtros"
-                            : "Filtros"}
+                        {filtersPanelOpen ? "Fechar filtros" : "Filtros"}
                     </button>
                 </div>
             </header>
-
 
             {filtersPanelOpen && (
                 <section className="products-floating-panel">
                     <div className="products-floating-panel-header">
                         <strong>Filtros e ações</strong>
 
-
                         <button
                             type="button"
-                            onClick={() =>
-                                setFiltersPanelOpen(false)
-                            }
+                            onClick={() => setFiltersPanelOpen(false)}
                             aria-label="Fechar filtros"
                             title="Fechar"
                         >
@@ -273,31 +194,24 @@ function ProductsPage() {
                         </button>
                     </div>
 
-
                     <div className="products-panel-actions-bar">
                         <button
                             type="button"
                             className="products-panel-action-button"
-                            onClick={() =>
-                                setExportModalOpen(true)
-                            }
+                            onClick={() => setExportModalOpen(true)}
                         >
                             Exportar Excel
                         </button>
 
-
                         <ProductColumnSelector
                             columns={PRODUCT_COLUMNS}
                             visibleColumns={visibleColumns}
-                            onVisibleColumnsChange={
-                                setVisibleColumns
-                            }
+                            onVisibleColumnsChange={setVisibleColumns}
                             columnOrder={columnOrder}
                             onColumnOrderChange={setColumnOrder}
                             inline
                         />
                     </div>
-
 
                     <ProductFilters
                         filters={filters}
@@ -306,13 +220,11 @@ function ProductsPage() {
                 </section>
             )}
 
-
             {error && (
                 <div className="products-error">
                     <strong>Erro:</strong> {error}
                 </div>
             )}
-
 
             {syncError && (
                 <div className="products-error">
@@ -320,20 +232,12 @@ function ProductsPage() {
                 </div>
             )}
 
-
             <section className="products-card">
                 <div className="products-card-header">
                     <div>
-                        <strong>
-                            Produtos encontrados
-                        </strong>
-
-
-                        <span>
-                            {pagination.total} registros
-                        </span>
+                        <strong>Produtos encontrados</strong>
+                        <span>{pagination.total} registros</span>
                     </div>
-
 
                     {lastSync && (
                         <span className="products-sync-info">
@@ -343,11 +247,8 @@ function ProductsPage() {
                     )}
                 </div>
 
-
                 {loading ? (
-                    <div className="products-loading">
-                        Carregando produtos...
-                    </div>
+                    <div className="products-loading">Carregando produtos...</div>
                 ) : (
                     <>
                         <ProductTable
@@ -358,7 +259,6 @@ function ProductsPage() {
                             columnOrder={columnOrder}
                         />
 
-
                         <ProductPagination
                             pagination={pagination}
                             onPageChange={changePage}
@@ -367,23 +267,17 @@ function ProductsPage() {
                 )}
             </section>
 
-
             <ExportAdvancedModal
                 open={exportModalOpen}
                 title="Exportar Produtos"
                 moduleKey="products"
-                availableColumns={
-                    PRODUCTS_EXPORT_COLUMNS
-                }
+                availableColumns={PRODUCTS_EXPORT_COLUMNS}
                 filterOptions={filterOptions}
-                onClose={() =>
-                    setExportModalOpen(false)
-                }
+                onClose={() => setExportModalOpen(false)}
                 onExport={handleExport}
             />
         </main>
     );
 }
-
 
 export default ProductsPage;

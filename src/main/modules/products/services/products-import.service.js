@@ -416,17 +416,40 @@ async function synchronizeDatabaseExcel() {
         deactivateMissing: true
     });
 
-    const purchasesResult = await purchasesImportService.synchronizePurchasesCurveExcel(
-        PURCHASES_CURVE_EXCEL_PATH
-    );
+    let purchasesResult = null;
+    let purchasesWarning = null;
 
-    const quarantineResult = await repository.syncQuarantineFromKeys(Array.from(unionKeys));
+    try {
+        purchasesResult = await purchasesImportService.synchronizePurchasesCurveExcel(
+            PURCHASES_CURVE_EXCEL_PATH
+        );
+    } catch (purchasesError) {
+        purchasesWarning = "Produtos sincronizados, mas houve falha ao sincronizar compras: " + purchasesError.message;
+    }
+
+    let quarantineResult = null;
+    let quarantineWarning = null;
+
+    try {
+        quarantineResult = await repository.syncQuarantineFromKeys(Array.from(unionKeys));
+    } catch (quarantineError) {
+        quarantineWarning = "Produtos sincronizados, mas houve falha ao atualizar a quarentena: " + quarantineError.message;
+    }
+
+    const warning = [correctionsWarning, purchasesWarning, quarantineWarning]
+        .filter(Boolean)
+        .join(" ") || null;
 
     return {
         success: true,
         startedAt,
         finishedAt: new Date().toISOString(),
-        warning: correctionsWarning,
+        warning,
+        warnings: {
+            corrections: correctionsWarning,
+            purchases: purchasesWarning,
+            quarantine: quarantineWarning
+        },
         products: {
             fileName: loaded.fileName,
             totalRows: loaded.totalRows,
@@ -438,18 +461,34 @@ async function synchronizeDatabaseExcel() {
             deactivatedRows: syncResult.deactivated || 0,
             ignoredRows: loaded.errors.length + (syncResult.skipped || 0) + (syncResult.duplicateRows || 0)
         },
-        purchases: {
-            fileName: purchasesResult.fileName,
-            totalRows: purchasesResult.totalRows,
-            validRows: purchasesResult.validRows,
-            insertedRows: purchasesResult.insertedRows,
-            updatedRows: purchasesResult.updatedRows,
-            unchangedRows: purchasesResult.unchangedRows,
-            linkedByCode: purchasesResult.linkedByCode,
-            linkedByEan: purchasesResult.linkedByEan,
-            notLinked: purchasesResult.notLinked,
-            invalidRows: purchasesResult.invalidRows
-        },
+        purchases: purchasesResult
+            ? {
+                success: true,
+                fileName: purchasesResult.fileName,
+                totalRows: purchasesResult.totalRows,
+                validRows: purchasesResult.validRows,
+                insertedRows: purchasesResult.insertedRows,
+                updatedRows: purchasesResult.updatedRows,
+                unchangedRows: purchasesResult.unchangedRows,
+                linkedByCode: purchasesResult.linkedByCode,
+                linkedByEan: purchasesResult.linkedByEan,
+                notLinked: purchasesResult.notLinked,
+                invalidRows: purchasesResult.invalidRows
+            }
+            : {
+                success: false,
+                error: purchasesWarning,
+                fileName: PURCHASES_CURVE_EXCEL_PATH,
+                totalRows: 0,
+                validRows: 0,
+                insertedRows: 0,
+                updatedRows: 0,
+                unchangedRows: 0,
+                linkedByCode: 0,
+                linkedByEan: 0,
+                notLinked: 0,
+                invalidRows: 0
+            },
         quarantine: quarantineResult
     };
 }
