@@ -125,6 +125,25 @@ function buildUnionKey(branch, value, type) {
     return `${normalizedBranch}|${type}|${normalizedValue}`;
 }
 
+function buildExcelValueIndex(products = []) {
+    const index = new Map();
+
+    for (const product of products) {
+        const codeKey = buildUnionKey(product.branch, product.code, "code");
+        const eanKey = buildUnionKey(product.branch, product.ean, "ean");
+
+        if (codeKey && !index.has(codeKey)) {
+            index.set(codeKey, product);
+        }
+
+        if (eanKey && !index.has(eanKey)) {
+            index.set(eanKey, product);
+        }
+    }
+
+    return index;
+}
+
 async function loadProductsFromExcel(filePath) {
     const fileName = path.basename(filePath);
     const startedAt = new Date().toISOString();
@@ -182,11 +201,13 @@ async function persistProducts(products, source) {
             filePath: source.filePath
         });
 
-        let correctionResult = { confirmed: 0 };
+        let correctionResult = { confirmed: 0, skipped: 0 };
         let correctionsWarning = null;
 
         try {
-            correctionResult = correctionsService.confirmCorrectionsFromExcel();
+            correctionResult = correctionsService.confirmCorrectionsFromExcel(
+                buildExcelValueIndex(products)
+            );
         } catch (correctionError) {
             correctionsWarning = "Produtos sincronizados, mas houve falha ao confirmar correcoes: " + correctionError.message;
         }
@@ -233,6 +254,7 @@ async function synchronizeProductsExcel(filePath) {
         unchangedRows: result.unchanged,
         duplicateRows: result.duplicateRows,
         confirmedCorrections: correctionResult.confirmed,
+        skippedCorrections: correctionResult.skipped || 0,
         warning: correctionsWarning,
         recognizedHeaders: loaded.recognizedHeaders,
         ignoredHeaders: loaded.ignoredHeaders,
