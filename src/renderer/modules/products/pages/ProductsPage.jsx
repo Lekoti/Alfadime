@@ -59,9 +59,6 @@ function ProductsPage() {
         pagination,
         loading,
         error,
-        syncError,
-        syncing,
-        synchronize,
         lastSync
     } = useProducts(filters);
 
@@ -162,15 +159,6 @@ function ProductsPage() {
                 <div className="products-header-actions">
                     <button
                         type="button"
-                        className="products-sync-button"
-                        onClick={() => synchronize()}
-                        disabled={syncing || loading}
-                    >
-                        {syncing ? "Sincronizando..." : "Sincronizar"}
-                    </button>
-
-                    <button
-                        type="button"
                         className="products-filters-toggle"
                         onClick={() => setFiltersPanelOpen((current) => !current)}
                     >
@@ -223,12 +211,6 @@ function ProductsPage() {
             {error && (
                 <div className="products-error">
                     <strong>Erro:</strong> {error}
-                </div>
-            )}
-
-            {syncError && (
-                <div className="products-error">
-                    <strong>Erro de sincronização:</strong> {syncError}
                 </div>
             )}
 
