@@ -176,6 +176,28 @@ function normalizeComparisonValue(value) {
     return String(value).trim();
 }
 
+function normalizeKeyValue(value) {
+    if (value === null || value === undefined) {
+        return "";
+    }
+
+    let text = String(value).trim();
+
+    if (!text || text === "0") {
+        return "";
+    }
+
+    if (/^\d+(\.\d+)?([eE][+-]?\d+)?$/.test(text)) {
+        const number = Number(text);
+
+        if (Number.isFinite(number)) {
+            text = number.toFixed(0);
+        }
+    }
+
+    return text;
+}
+
 function hasProductChanges(existingProduct, excelProduct) {
     if (hasValue(excelProduct.code) && normalizeComparisonValue(existingProduct.code) !== normalizeComparisonValue(excelProduct.code)) {
         return true;
@@ -185,11 +207,13 @@ function hasProductChanges(existingProduct, excelProduct) {
 }
 
 function buildProductKey(branch, value, type) {
-    if (!hasValue(value)) {
+    const normalizedValue = normalizeKeyValue(value);
+
+    if (!hasValue(branch) || !normalizedValue) {
         return null;
     }
 
-    return [String(branch || "").trim(), type, String(value).trim()].join("|");
+    return [String(branch || "").trim(), type, normalizedValue].join("|");
 }
 
 function consolidateDuplicateProducts(database, existingProducts) {
@@ -215,6 +239,8 @@ function consolidateDuplicateProducts(database, existingProducts) {
     const deleteQuarantine = database.prepare("DELETE FROM product_quarantine WHERE product_id = ?");
     const deletePurchaseCurve = database.prepare("DELETE FROM product_purchase_curve WHERE product_id = ?");
     const deleteProduct = database.prepare("DELETE FROM product_catalog WHERE id = ?");
+    const movePurchaseCurve = database.prepare("UPDATE OR IGNORE product_purchase_curve SET product_id = ? WHERE product_id = ?");
+    const moveQuarantine = database.prepare("UPDATE OR IGNORE product_quarantine SET product_id = ? WHERE product_id = ?");
 
     const updateProduct = database.prepare("\n        UPDATE product_catalog\n        SET\n            code = @code,\n            sirius_code = @sirius_code,\n            ean = @ean,\n            sap_code = @sap_code,\n            group_code = @group_code,\n            active_ingredient = @active_ingredient,\n            commercial_name = @commercial_name,\n            manufacturer_code = @manufacturer_code,\n            brand = @brand,\n            unit = @unit,\n            standard_box = @standard_box,\n            controls_lot = @controls_lot,\n            ms_registration = @ms_registration,\n            reference_code = @reference_code,\n            therapeutic_class_code = @therapeutic_class_code,\n            height = @height,\n            width = @width,\n            length = @length,\n            category_code = @category_code,\n            active = @active\n        WHERE id = @id\n    ");
 
@@ -259,6 +285,8 @@ function consolidateDuplicateProducts(database, existingProducts) {
             updateProduct.run(primary);
 
             for (const duplicate of duplicates) {
+                movePurchaseCurve.run(primary.id, duplicate.id);
+                moveQuarantine.run(primary.id, duplicate.id);
                 deleteQuarantine.run(duplicate.id);
                 deletePurchaseCurve.run(duplicate.id);
                 deleteProduct.run(duplicate.id);
@@ -379,7 +407,7 @@ async function syncProducts(products = [], source = {}) {
 
     const insertProduct = database.prepare("\n        INSERT INTO product_catalog (\n            id,\n            branch,\n            code,\n            sirius_code,\n            ean,\n            sap_code,\n            group_code,\n            active_ingredient,\n            commercial_name,\n            manufacturer_code,\n            brand,\n            unit,\n            standard_box,\n            controls_lot,\n            ms_registration,\n            reference_code,\n            therapeutic_class_code,\n            height,\n            width,\n            length,\n            category_code,\n            active,\n            source_file_name,\n            imported_at,\n            created_at,\n            updated_at\n        ) VALUES (\n            @id,\n            @branch,\n            @code,\n            @sirius_code,\n            @ean,\n            @sap_code,\n            @group_code,\n            @active_ingredient,\n            @commercial_name,\n            @manufacturer_code,\n            @brand,\n            @unit,\n            @standard_box,\n            @controls_lot,\n            @ms_registration,\n            @reference_code,\n            @therapeutic_class_code,\n            @height,\n            @width,\n            @length,\n            @category_code,\n            @active,\n            @source_file_name,\n            @imported_at,\n            @created_at,\n            @updated_at\n        )\n    ");
 
-    const updateProduct = database.prepare("\n        UPDATE product_catalog\n        SET\n            code = COALESCE(@code, code),\n            sirius_code = @sirius_code,\n            ean = @ean,\n            sap_code = @sap_code,\n            group_code = @group_code,\n            active_ingredient = @active_ingredient,\n            commercial_name = @commercial_name,\n            manufacturer_code = @manufacturer_code,\n            brand = @brand,\n            unit = @unit,\n            standard_box = @standard_box,\n            controls_lot = @controls_lot,\n            ms_registration = @ms_registration,\n            reference_code = @reference_code,\n            therapeutic_class_code = @therapeutic_class_code,\n            height = @height,\n            width = @width,\n            length = @length,\n            category_code = @category_code,\n            active = @active,\n            source_file_name = @source_file_name,\n            imported_at = @imported_at,\n            updated_at = @updated_at\n        WHERE id = @id\n    ");
+    const updateProduct = database.prepare("\n        UPDATE product_catalog\n        SET\n            code = COALESCE(@code, code),\n            sirius_code = COALESCE(@sirius_code, sirius_code),\n            ean = COALESCE(@ean, ean),\n            sap_code = COALESCE(@sap_code, sap_code),\n            group_code = COALESCE(@group_code, group_code),\n            active_ingredient = COALESCE(@active_ingredient, active_ingredient),\n            commercial_name = COALESCE(@commercial_name, commercial_name),\n            manufacturer_code = COALESCE(@manufacturer_code, manufacturer_code),\n            brand = COALESCE(@brand, brand),\n            unit = COALESCE(@unit, unit),\n            standard_box = COALESCE(@standard_box, standard_box),\n            controls_lot = COALESCE(@controls_lot, controls_lot),\n            ms_registration = COALESCE(@ms_registration, ms_registration),\n            reference_code = COALESCE(@reference_code, reference_code),\n            therapeutic_class_code = COALESCE(@therapeutic_class_code, therapeutic_class_code),\n            height = COALESCE(@height, height),\n            width = COALESCE(@width, width),\n            length = COALESCE(@length, length),\n            category_code = COALESCE(@category_code, category_code),\n            active = COALESCE(@active, active),\n            source_file_name = @source_file_name,\n            imported_at = @imported_at,\n            updated_at = @updated_at\n        WHERE id = @id\n    ");
 
     let inserted = 0;
     let updated = 0;
