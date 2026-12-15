@@ -1,4 +1,4 @@
-﻿import {
+import {
     useEffect,
     useState
 } from "react";
@@ -25,6 +25,7 @@ function ExportAdvancedModal({
 
     const [filters, setFilters] = useState({
         branch: "",
+        laboratory: "",
         active: "",
         brand: "",
         search: ""
@@ -207,10 +208,12 @@ function ExportAdvancedModal({
         event.dataTransfer.effectAllowed = "move";
     }
 
+
     function handleColumnDragOver(event) {
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
     }
+
 
     function handleColumnDrop(event, dropIndex) {
         event.preventDefault();
@@ -260,6 +263,20 @@ function ExportAdvancedModal({
             ...current,
             [key]: value
         }));
+    }
+
+
+    function getLaboratoryValue(item) {
+        return typeof item === "object" && item !== null
+            ? item.code
+            : item;
+    }
+
+
+    function getLaboratoryLabel(item) {
+        return typeof item === "object" && item !== null
+            ? (item.name || item.code)
+            : item;
     }
 
 
@@ -580,7 +597,33 @@ function ExportAdvancedModal({
                             </div>
 
                             <div className="export-filter-field">
-                                    <label>Laboratório</label>
+                                <label>Laboratório</label>
+                                <select
+                                    value={filters.laboratory || ""}
+                                    onChange={(e) =>
+                                        handleFilterChange(
+                                            "laboratory",
+                                            e.target.value
+                                        )
+                                    }
+                                    disabled={loading || saving}
+                                >
+                                    <option value="">
+                                        Todos
+                                    </option>
+                                    {filterOptions?.laboratory?.map((lab) => (
+                                        <option
+                                            key={getLaboratoryValue(lab)}
+                                            value={getLaboratoryValue(lab)}
+                                        >
+                                            {getLaboratoryLabel(lab)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="export-filter-field">
+                                <label>Marca</label>
                                 <select
                                     value={filters.brand || ""}
                                     onChange={(e) =>

@@ -8,7 +8,8 @@ import {
 
 import {
     listProducts,
-    syncProductsExcel
+    syncProductsExcel,
+    subscribeProductsChanged
 } from "../services/products.service";
 
 
@@ -190,6 +191,24 @@ export function useProducts(filters = INITIAL_FILTERS) {
     useEffect(() => {
         loadLastSync();
     }, [loadLastSync]);
+
+
+    useEffect(() => {
+        const unsubscribe = subscribeProductsChanged(() => {
+            loadLastSync();
+            loadProducts(filtersRef.current);
+        });
+
+
+        return () => {
+            if (typeof unsubscribe === "function") {
+                unsubscribe();
+            }
+        };
+    }, [
+        loadProducts,
+        loadLastSync
+    ]);
 
 
     useEffect(() => {
