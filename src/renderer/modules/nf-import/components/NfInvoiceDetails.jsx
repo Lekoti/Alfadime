@@ -1,6 +1,9 @@
 import NfCodeInput from "./NfCodeInput";
 import NfPurchasePanel from "./NfPurchasePanel";
 import NfInfoDialog from "./NfInfoDialog";
+import NfComparePanel from "./NfComparePanel";
+import useNfCompare from "../hooks/useNfCompare";
+import { exportNfInvoiceExcel } from "../services/nfExport.service";
 import React, { useEffect, useState } from "react";
 import { ORIGIN_REASON } from "../constants/nfImport.constants";
 import "../styles/nf-invoice-compact.css";
@@ -36,13 +39,24 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
     const [expanded, setExpanded] = useState({});
     const [activeDialog, setActiveDialog] = useState(() => invoice && !invoice.readable ? "diagnostic" : "");
     const [filter, setFilter] = useState("");
+    const [actionError, setActionError] = useState("");
+    const compare = useNfCompare(invoice, purchase);
     useEffect(() => {
         setExpanded({});
         setActiveDialog(invoice && !invoice.readable ? "diagnostic" : "");
         setFilter("");
+        setActionError("");
     }, [invoice]);
     if (!invoice) return null;
     const toggle = (index) => setExpanded((current) => ({ ...current, [index]: !current[index] }));
+    async function handleExportInvoice() {
+        setActionError("");
+        try {
+            await exportNfInvoiceExcel(invoice, compare.nfRows);
+        } catch (exportFailure) {
+            setActionError(exportFailure?.message || "Não foi possível exportar a NF.");
+        }
+    }
     const term = filter.trim().toLowerCase();
     const visibleItems = invoice.items.map((item, index) => {
         const result = destination(item, invoice), codeField = purchase?.getItemCode(index);
@@ -71,11 +85,14 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
             <div className="nf-invoice-toolbar-actions">
                 {onImport && <button type="button" disabled={busy} onClick={onImport}>Importar XML</button>}
                 <button type="button" onClick={() => setActiveDialog("purchase")}>Vincular produtos</button>
+                <button type="button" onClick={() => setActiveDialog("compare")}>Comparar compra</button>
+                <button type="button" disabled={!invoice.items.length} onClick={handleExportInvoice}>Exportar Excel</button>
                 <button type="button" disabled={!purchase?.report} onClick={() => setActiveDialog("report")}>Relatório</button>
                 <button type="button" className={issueCount ? "nf-diagnostic-alert" : ""} onClick={() => setActiveDialog("diagnostic")}>Pendências ({issueCount})</button>
                 <button type="button" onClick={onClose}>Voltar à lista</button>
             </div>
         </header>
+        {actionError && <p className="nf-error" role="alert">{actionError}</p>}
         <div className="nf-invoice-overview"><div className="nf-invoice-identity">
             <div><span>Emissor</span><strong>{show(invoice.issuer)}</strong><small>{show(invoice.issuerCnpj)}</small></div>
             <div><span>NF / série</span><strong>{invoice.number ? `NF ${invoice.number} / série ${show(invoice.series)}` : "—"}</strong></div>
@@ -110,6 +127,9 @@ export default function NfInvoiceDetails({ invoice, onClose, purchase, onImport,
         })}{!invoice.items.length && <tr><td colSpan={12}>Nenhum item disponível. Consulte as pendências.</td></tr>}{invoice.items.length > 0 && !visibleItems.length && <tr><td colSpan={12}>Nenhum item corresponde ao filtro.</td></tr>}</tbody></table></div>
         <NfInfoDialog open={activeDialog === "purchase" || activeDialog === "report"} title="Vínculo de pedido de compra" wide onClose={() => setActiveDialog("")}>
             <NfPurchasePanel key={purchase?.id} invoice={invoice} session={purchase} reportOpen={activeDialog === "report"} onCloseReport={() => setActiveDialog("purchase")} />
+        </NfInfoDialog>
+        <NfInfoDialog open={activeDialog === "compare"} title="Comparar compra com a NF" wide onClose={() => setActiveDialog("")}>
+            <NfComparePanel invoice={invoice} compare={compare} />
         </NfInfoDialog>
         <NfInfoDialog open={activeDialog === "diagnostic"} title={`Pendências da NF (${issueCount})`} onClose={() => setActiveDialog("")}>
             <section>
