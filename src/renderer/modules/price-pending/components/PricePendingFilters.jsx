@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BRANCHES, COLUMN_GROUPS } from "../constants/price-pending.constants";
+import PricePendingIndustriesOutsideModal from "./PricePendingIndustriesOutsideModal";
 
 export default function PricePendingFilters({
     searchTerm, visibleColumns, filterUpdated, filterOutdated, filterBranch, newLaboratory, hasActiveFilters,
@@ -10,6 +11,7 @@ export default function PricePendingFilters({
     onOpenChargePanel
 }) {
     const [isAdding, setIsAdding] = useState(false);
+    const [industriesOpen, setIndustriesOpen] = useState(false);
     async function handleSubmit(event) {
         event.preventDefault();
         setIsAdding(true);
@@ -71,6 +73,7 @@ export default function PricePendingFilters({
                         <h3>Acoes</h3>
                         <div className="price-pending-filter-options">
                             <button type="button" className="price-pending-filters-toggle" onClick={onRefresh} disabled={!canRefresh || refreshing || readOnly}>{refreshing ? "Atualizando..." : "Atualizar"}</button>
+                            <button type="button" className="price-pending-filters-toggle" onClick={() => setIndustriesOpen(true)}>Fora da lista</button>
                             <button type="button" className="price-pending-filters-toggle" onClick={onShowPolicyIssues} disabled={policyIssuesLoading}>Fora do padrao ({policyIssuesCount})</button>
                             <button type="button" className="price-pending-filters-toggle" onClick={onShowIgnoredFiles} disabled={!canViewIgnoredFiles}>Ignorados ({ignoredFilesCount})</button>
                             <button type="button" className="price-pending-filters-toggle" onClick={onReloadPolicyIssues} disabled={policyIssuesLoading}>{policyIssuesLoading ? "Verificando..." : "Verificar padrao"}</button>
@@ -104,6 +107,7 @@ export default function PricePendingFilters({
                     </div>
                 </div>
             </div>
+            <PricePendingIndustriesOutsideModal open={industriesOpen} onClose={() => setIndustriesOpen(false)} />
         </section>
     );
 }

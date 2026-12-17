@@ -1,4 +1,6 @@
-import { Download, Plus, Star, Factory, Users } from "lucide-react";
+import { Download, Plus, Star, Factory, Users, UserX } from "lucide-react";
+import { useState } from "react";
+import IndustryContactsWithoutContactModal from "./IndustryContactsWithoutContactModal";
 
 export default function IndustryContactsFilters({
     filters,
@@ -21,6 +23,8 @@ export default function IndustryContactsFilters({
     onExport,
     onOpenChargeFavorites
 }) {
+    const [withoutContactOpen, setWithoutContactOpen] = useState(false);
+
     function updateFilter(field, value) {
         onFiltersChange({ ...filters, [field]: value });
     }
@@ -32,29 +36,21 @@ export default function IndustryContactsFilters({
                     <span className="industry-contacts-summary-icon">
                         <Factory size={16} strokeWidth={1.8} />
                     </span>
-
                     <span>Total</span>
-
                     <strong>{summary.total}</strong>
                 </div>
-
                 <div className="industry-contacts-summary-card">
                     <span className="industry-contacts-summary-icon">
                         <Users size={16} strokeWidth={1.8} />
                     </span>
-
                     <span>Com contato</span>
-
                     <strong>{summary.withContact}</strong>
                 </div>
-
                 <div className="industry-contacts-summary-card">
                     <span className="industry-contacts-summary-icon warning">
                         <Users size={16} strokeWidth={1.8} />
                     </span>
-
                     <span>Sem contato</span>
-
                     <strong>{summary.withoutContact}</strong>
                 </div>
             </div>
@@ -62,7 +58,6 @@ export default function IndustryContactsFilters({
             <div className="industry-contacts-filter-fields">
                 <label className="industry-contacts-search">
                     <span>Buscar</span>
-
                     <input
                         type="search"
                         placeholder="Indústria, responsável ou e-mail"
@@ -73,13 +68,11 @@ export default function IndustryContactsFilters({
 
                 <label>
                     <span>Filial</span>
-
                     <select
                         value={filters.branch || ""}
                         onChange={(event) => updateFilter("branch", event.target.value)}
                     >
                         <option value="">Todas</option>
-
                         {branches.map((branch) => (
                             <option key={branch} value={branch}>
                                 {branch}
@@ -90,13 +83,11 @@ export default function IndustryContactsFilters({
 
                 <label>
                     <span>Cargo</span>
-
                     <select
                         value={filters.cargo || ""}
                         onChange={(event) => updateFilter("cargo", event.target.value)}
                     >
                         <option value="">Todos</option>
-
                         {cargos.map((cargo) => (
                             <option key={cargo} value={cargo}>
                                 {cargo}
@@ -107,7 +98,6 @@ export default function IndustryContactsFilters({
 
                 <label>
                     <span>Situação</span>
-
                     <select
                         value={filters.status || "all"}
                         onChange={(event) => updateFilter("status", event.target.value)}
@@ -120,7 +110,6 @@ export default function IndustryContactsFilters({
 
                 <label>
                     <span>Atualização de preços e pendências</span>
-
                     <select
                         value={filters.charge_update || ""}
                         onChange={(event) => updateFilter("charge_update", event.target.value)}
@@ -143,10 +132,18 @@ export default function IndustryContactsFilters({
                         disabled={loading || saving || deleting}
                     >
                         <Plus size={15} strokeWidth={1.9} />
-
                         Novo contato
                     </button>
                 )}
+
+                <button
+                    type="button"
+                    className="industry-contacts-action-button"
+                    onClick={() => setWithoutContactOpen(true)}
+                >
+                    <UserX size={15} strokeWidth={1.9} />
+                    Filiais sem contato
+                </button>
 
                 {canExport && (
                     <button
@@ -156,7 +153,6 @@ export default function IndustryContactsFilters({
                         disabled={loading || exporting || !hasRows}
                     >
                         <Download size={15} strokeWidth={1.9} />
-
                         {exporting ? "Exportando..." : "Exportar Excel"}
                     </button>
                 )}
@@ -169,7 +165,6 @@ export default function IndustryContactsFilters({
                         disabled={loading || charging || saving || deleting}
                     >
                         <Star size={15} strokeWidth={1.9} />
-
                         Favoritos de cobrança
                     </button>
                 )}
@@ -182,6 +177,11 @@ export default function IndustryContactsFilters({
                     Limpar filtros
                 </button>
             </div>
+
+            <IndustryContactsWithoutContactModal
+                open={withoutContactOpen}
+                onClose={() => setWithoutContactOpen(false)}
+            />
         </section>
     );
 }
