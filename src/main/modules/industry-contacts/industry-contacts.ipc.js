@@ -25,7 +25,7 @@ function registerIndustryContactsIpc() {
     const readConfig = auth => auth.requireAnyModule(["industry-contacts", "settings"]);
     const configure = auth => auth.requireModule("settings", "can_edit");
     handle("industry-contacts:list", read, () => require("./industry-contacts-charge-view.service").listLaboratories());
-    handle("industry-contacts:without-contact", read, () => service.getLaboratoriesWithoutContacts());
+    handle("industry-contacts:without-contact", read, () => require("./industry-contacts-missing.service").listIndustryBranchesWithoutContact());
     handle("industry-contacts:save", edit, data => service.saveContact(object(data)));
     handle("industry-contacts:delete", remove, id => {
         if (typeof id !== "string" || !id.trim()) throw new Error("Identificador de contato obrigatório.");

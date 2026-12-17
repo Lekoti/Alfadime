@@ -31,6 +31,10 @@ function registerPricePendingIpc() {
         auth.requireModule("price-pending");
         return repository.listRows().map(auth.projectRow);
     });
+    ipcMain.handle("price-pending:industries-outside-list", () => {
+        authorization.context().requireModule("price-pending");
+        return require("./price-pending-industries.service").listIndustriesOutsideList();
+    });
     ipcMain.handle("price-pending:get-by-id", (_event, rowId) => {
         const auth = authorization.context();
         auth.requireModule("price-pending");
