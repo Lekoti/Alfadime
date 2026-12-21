@@ -33,8 +33,11 @@ function sqlite({ priceRows, curveRows, columns }) {
         }
     };
 }
+const codeMap = { "EUROFARMA": "861", "EUROFARMA LABORATORIOS": "861", "ACHE LABORATORIOS - 120": "120", "LAB NOVO - 999": "999", "LAB NOVO": "999", "LAB A": "11", "LAB A INDUSTRIA": "11", "LAB X": "5", "LAB X - 5": "5", "LAB X LTDA": "5", "LAB B - 55": "22" };
+const priceRepository = { getIndustryGlobalCodeByLaboratory: (name) => codeMap[keys.exactKey(name)] || "" };
 function industries(env) {
     return load(path.join(price, "price-pending-industries.service.js"), {
+        "./price-pending.repository": priceRepository,
         "./price-pending.database": { getPricePendingDatabase: () => sqlite(env) },
         "../../database/connection": { getDatabase: () => sqlite(env) },
         "./price-pending-industry-keys": keys,
@@ -70,6 +73,7 @@ test("lista indústrias do banco que não estão na tabela, com contato e situa�
 test("falha nos contatos não derruba a lista", () => {
     const env = { columns, curveRows: curve, priceRows: [] };
     const api = load(path.join(price, "price-pending-industries.service.js"), {
+        "./price-pending.repository": priceRepository,
         "./price-pending.database": { getPricePendingDatabase: () => sqlite(env) },
         "../../database/connection": { getDatabase: () => sqlite(env) },
         "./price-pending-industry-keys": keys,
@@ -87,7 +91,7 @@ function withoutContact(priceRows, contactRows) {
     return load(path.join(contacts, "industry-contacts-missing.service.js"), {
         "./industry-contacts.repository": { getLaboratoriesWithContacts: () => contactRows },
         "../price-pending/price-pending.database": { getPricePendingDatabase: () => sqlite({ priceRows, curveRows: [], columns }) },
-        "../price-pending/price-pending.repository": { getIndustryGlobalCodeByLaboratory: (name) => (name === "LAB A" ? "11" : "") },
+        "../price-pending/price-pending.repository": priceRepository,
         "../price-pending/price-pending-industry-keys": keys
     });
 }
@@ -108,4 +112,38 @@ test("contatos: lista indústria + filial sem contato, respeitando isenções e 
 test("contatos: casa nome com e sem código final", () => {
     const api = withoutContact([{ laboratory: "LAB D - 70", observation: "" }], [{ laboratory_name: "Lab D", branch: "DPR" }]);
     assert.equal(api.listIndustryBranchesWithoutContact().rows.some((row) => row.branch === "DPR"), false);
+});
+test("código global: nomes diferentes com o mesmo código contam como a mesma indústria", () => {
+    const api = industries({
+        columns, priceRows: [{ laboratory: "Eurofarma", active: 1 }],
+        curveRows: [
+            { laboratory: "EUROFARMA - 861", global_code: "861", global_name: "EUROFARMA", products: 40 },
+            { laboratory: "EUROFARMA LABORATORIOS", global_code: "861", global_name: "EUROFARMA", products: 10 }
+        ]
+    });
+    const result = api.listIndustriesOutsideList();
+    assert.equal(result.industries.length, 0);
+    assert.deepEqual(plain(result.summary), { databaseTotal: 1, inList: 1, outside: 0, outsideWithoutContact: 0 });
+});
+test("código global: grafias repetidas fora da tabela aparecem uma vez e acham contato pelo código", () => {
+    const api = industries({
+        columns, priceRows: [],
+        curveRows: [
+            { laboratory: "LAB X - 5", global_code: "5", global_name: "X", products: 3 },
+            { laboratory: "LAB X LTDA", global_code: "5", global_name: "X", products: 4 }
+        ],
+        contacts: [{ laboratory_name: "Lab X", branch: "DMS" }]
+    });
+    const result = api.listIndustriesOutsideList();
+    assert.equal(result.industries.length, 1);
+    assert.equal(result.industries[0].laboratory, "LAB X - 5 / LAB X LTDA");
+    assert.equal(result.industries[0].products, 7);
+    assert.equal(result.industries[0].global_code, "5");
+    assert.deepEqual(plain(result.industries[0].contact_branches), ["DMS"]);
+});
+test("contatos: contato com nome diferente mas mesmo código global conta para a indústria", () => {
+    const api = withoutContact([{ laboratory: "LAB A", observation: "" }], [{ laboratory_name: "Lab A Industria", branch: "DPR" }]);
+    const rows = api.listIndustryBranchesWithoutContact().rows;
+    assert.equal(rows.some((row) => row.branch === "DPR"), false);
+    assert.equal(rows.length, 4);
 });

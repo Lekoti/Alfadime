@@ -1,9 +1,17 @@
 const repository = require("./industry-contacts.repository");
 const { getPricePendingDatabase } = require("../price-pending/price-pending.database");
 const pricePending = require("../price-pending/price-pending.repository");
-const { exactKey, baseKey, isNotWorking, isDeactivated } = require("../price-pending/price-pending-industry-keys");
+const { exactKey, baseKey, codeKey, isNotWorking, isDeactivated, addToSetMap } = require("../price-pending/price-pending-industry-keys");
 
 const BRANCHES = ["DPR", "AMS", "DMT", "DMS", "DSC"];
+
+function codeOf(laboratory) {
+    try {
+        return codeKey(pricePending.getIndustryGlobalCodeByLaboratory(laboratory));
+    } catch (error) {
+        return "";
+    }
+}
 
 function readPriceRows() {
     const columns = BRANCHES.flatMap((branch) => [`precos_ok_${branch.toLowerCase()}`, `pendencias_ok_${branch.toLowerCase()}`]);
@@ -16,32 +24,38 @@ function readPriceRows() {
 }
 
 function indexContacts() {
-    const byExact = new Map();
-    const byBase = new Map();
+    const index = { byCode: new Map(), uncodedExact: new Map(), uncodedBase: new Map(), allExact: new Map(), allBase: new Map() };
     for (const contact of repository.getLaboratoriesWithContacts()) {
         const branch = String(contact.branch || "").trim().toUpperCase();
-        for (const [map, key] of [[byExact, exactKey(contact.laboratory_name)], [byBase, baseKey(contact.laboratory_name)]]) {
-            if (!key) continue;
-            if (!map.has(key)) map.set(key, new Set());
-            if (branch) map.get(key).add(branch);
+        const code = codeOf(contact.laboratory_name);
+        const exact = exactKey(contact.laboratory_name);
+        const base = baseKey(contact.laboratory_name);
+        addToSetMap(index.allExact, exact, branch);
+        addToSetMap(index.allBase, base, branch);
+        if (code) {
+            addToSetMap(index.byCode, code, branch);
+        } else {
+            addToSetMap(index.uncodedExact, exact, branch);
+            addToSetMap(index.uncodedBase, base, branch);
         }
     }
-    return { byExact, byBase };
+    return index;
 }
 
-function contactBranches(index, laboratory) {
-    return new Set([
-        ...(index.byExact.get(exactKey(laboratory)) || []),
-        ...(index.byBase.get(baseKey(laboratory)) || [])
-    ]);
-}
-
-function globalCodeOf(laboratory) {
-    try {
-        return pricePending.getIndustryGlobalCodeByLaboratory(laboratory) || "";
-    } catch (error) {
-        return "";
+function contactBranches(index, laboratory, code) {
+    const branches = new Set();
+    const add = (set) => { for (const branch of set || []) branches.add(branch); };
+    const exact = exactKey(laboratory);
+    const base = baseKey(laboratory);
+    if (code) {
+        add(index.byCode.get(code));
+        add(index.uncodedExact.get(exact));
+        add(index.uncodedBase.get(base));
+    } else {
+        add(index.allExact.get(exact));
+        add(index.allBase.get(base));
     }
+    return branches;
 }
 
 function listIndustryBranchesWithoutContact() {
@@ -52,8 +66,8 @@ function listIndustryBranchesWithoutContact() {
     for (const priceRow of readPriceRows()) {
         if (isDeactivated(priceRow.observation)) continue;
         industries += 1;
-        const branchesWithContact = contactBranches(index, priceRow.laboratory);
-        const code = globalCodeOf(priceRow.laboratory);
+        const code = codeOf(priceRow.laboratory);
+        const branchesWithContact = contactBranches(index, priceRow.laboratory, code);
         for (const branch of BRANCHES) {
             const suffix = branch.toLowerCase();
             const exempt = isNotWorking(priceRow[`precos_ok_${suffix}`]) && isNotWorking(priceRow[`pendencias_ok_${suffix}`]);

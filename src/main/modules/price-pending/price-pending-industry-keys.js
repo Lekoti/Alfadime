@@ -7,6 +7,10 @@ function baseKey(value) {
     return exactKey(value).replace(/(?:\s*-\s*|\s+)\d+\s*$/, "").trim();
 }
 
+function codeKey(value) {
+    return String(value ?? "").trim().toUpperCase();
+}
+
 function isNotWorking(value) {
     return String(value ?? "").trim().toUpperCase() === "NAO TRABALHA";
 }
@@ -15,4 +19,10 @@ function isDeactivated(observation) {
     return exactKey(observation).includes("INDUSTRIA DESATIVADA");
 }
 
-module.exports = { exactKey, baseKey, isNotWorking, isDeactivated };
+function addToSetMap(map, key, value) {
+    if (!key) return;
+    if (!map.has(key)) map.set(key, new Set());
+    if (value) map.get(key).add(value);
+}
+
+module.exports = { exactKey, baseKey, codeKey, isNotWorking, isDeactivated, addToSetMap };
