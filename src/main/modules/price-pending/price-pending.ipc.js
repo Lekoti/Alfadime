@@ -4,7 +4,7 @@ const authorization = require("./price-pending-authorization");
 const repository = require("./price-pending.repository");
 const cellEdits = require("./price-pending-cell-edits.service");
 const { exportToExcel, exportToExcelByLaboratory } = require("./price-pending-export.service");
-const { testSharedConnection, DEFAULT_SHARED_DATABASE_PATH } = require("./price-pending.database");
+const { testSharedConnection, DEFAULT_SHARED_DATABASE_PATH, getPricePendingDatabase } = require("./price-pending.database");
 const { getDbConfig, saveDbConfig } = require("./price-pending-db-config.repository");
 const { getFoldersConfig, saveFoldersConfig, DEFAULT_FOLDERS } = require("./price-pending-folders-config.repository");
 const { refreshFromFolders, forceRefreshFromFolders } = require("./price-pending-file-monitor.service");
@@ -106,16 +106,16 @@ function registerPricePendingIpc() {
     ipcMain.handle("price-pending:list-drafts", () => {
         const auth = authorization.context();
         auth.requireModule("price-pending");
-        return repository.listDrafts(String(auth.id));
+        // Rascunhos não são recuperados: sem Enter, a edição é descartada. Limpa os antigos do usuário.
+        getPricePendingDatabase().prepare("DELETE FROM price_pending_drafts WHERE owner_id = ?").run(String(auth.id));
+        return [];
     });
     ipcMain.handle("price-pending:save-draft", (_event, data) => {
         const auth = authorization.context();
         const payload = object(data);
         auth.requireCell(payload.column);
-        return repository.saveDraft({
-            rowId: id(payload.rowId), column: payload.column, ownerId: String(auth.id),
-            value: payload.value, baseValue: payload.baseValue, baseVersion: payload.baseVersion
-        });
+        // Rascunhos deixaram de ser gravados.
+        return { success: true };
     });
     ipcMain.handle("price-pending:delete-draft", (_event, data) => {
         const auth = authorization.context();

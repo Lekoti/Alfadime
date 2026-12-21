@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import PricePendingPriorityMenu from "./PricePendingPriorityMenu";
 import { getUpdateDateClass } from "../utils/price-pending.utils";
 
@@ -8,6 +8,7 @@ export default function PricePendingTable({
     onUpdateValue, onSaveCell, onRemoveLaboratory, onSelectPriority, onAcceptExternalUpdate
 }) {
     const safeRows = Array.isArray(rows) ? rows : [];
+    const originalsRef = useRef(new Map());
     const totalColumns = useMemo(() => {
         let count = visibleColumnsList.length;
         if (permissions.canViewIndustryGlobalCode) count += 1;
@@ -16,6 +17,43 @@ export default function PricePendingTable({
         if (permissions.canRemoveLaboratory) count += 1;
         return count;
     }, [permissions, visibleColumnsList]);
+
+    function cellKey(row, column) {
+        return `${row.id}:${column}`;
+    }
+
+    function handleFocus(row, column, event) {
+        originalsRef.current.set(cellKey(row, column), String(event.currentTarget.value ?? ""));
+    }
+
+    function handleKeyDown(row, column, event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            originalsRef.current.set(cellKey(row, column), String(event.currentTarget.value ?? ""));
+            onSaveCell(row, column);
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            event.currentTarget.blur();
+        }
+    }
+
+    function handleBlur(row, column, event) {
+        const key = cellKey(row, column);
+        const original = originalsRef.current.get(key);
+        originalsRef.current.delete(key);
+        if (original === undefined) return;
+        if (String(event.currentTarget.value ?? "") !== original) onUpdateValue(row.id, column, original);
+        onSaveCell(row, column);
+    }
+
+    function cellHandlers(row, column) {
+        return {
+            onFocus: event => handleFocus(row, column, event),
+            onChange: event => onUpdateValue(row.id, column, event.target.value),
+            onKeyDown: event => handleKeyDown(row, column, event),
+            onBlur: event => handleBlur(row, column, event)
+        };
+    }
 
     function conflictActions(row, column) {
         if (!row.__ppConflicts?.includes(column)) return null;
@@ -65,16 +103,14 @@ export default function PricePendingTable({
                                     <td className="laboratory-cell">
                                         <PricePendingPriorityMenu row={row} disabled={readOnly || interactionLocked || !permissions.canEditLaboratory} onSelect={onSelectPriority} />
                                         <input type="text" value={row.laboratory || ""} disabled={readOnly || interactionLocked || !permissions.canEditLaboratory}
-                                            onChange={event => onUpdateValue(row.id, "laboratory", event.target.value)}
-                                            onBlur={() => onSaveCell(row, "laboratory")} title="Edite e clique fora para salvar" />
+                                            {...cellHandlers(row, "laboratory")} title="Edite e pressione Enter para salvar. Esc cancela." />
                                         {conflictActions(row, "laboratory")}
                                     </td>
                                 )}
                                 {permissions.canViewObservation && (
                                     <td className="observation-cell">
                                         <input type="text" value={row.observation || ""} disabled={readOnly || interactionLocked || !permissions.canEditObservation}
-                                            onChange={event => onUpdateValue(row.id, "observation", event.target.value)}
-                                            onBlur={() => onSaveCell(row, "observation")} title={row.observation || ""} />
+                                            {...cellHandlers(row, "observation")} title={row.observation || ""} />
                                         {conflictActions(row, "observation")}
                                     </td>
                                 )}
@@ -84,8 +120,7 @@ export default function PricePendingTable({
                                     return (
                                         <td key={column.key} className={`editable-cell group-${column.group} ${getUpdateDateClass(row[column.key])}`}>
                                             <input type="text" value={row[column.key] || ""} disabled={readOnly || interactionLocked || !canEditColumn}
-                                                onChange={event => onUpdateValue(row.id, column.key, event.target.value)}
-                                                onBlur={() => onSaveCell(row, column.key)}
+                                                {...cellHandlers(row, column.key)}
                                                 title={row[column.key] || ""} />
                                             {conflictActions(row, column.key)}
                                             {proposal && (
