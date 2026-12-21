@@ -29,16 +29,16 @@ export default function PricePendingTable({
     function handleKeyDown(row, column, event) {
         if (event.key === "Escape") {
             event.preventDefault();
+            const original = originalsRef.current.get(cellKey(row, column));
+            if (original !== undefined && String(event.currentTarget.value ?? "") !== original) onUpdateValue(row.id, column, original);
             event.currentTarget.blur();
         }
     }
 
-    function handleBlur(row, column, event) {
+    function handleBlur(row, column) {
         const key = cellKey(row, column);
-        const original = originalsRef.current.get(key);
+        if (!originalsRef.current.has(key)) return;
         originalsRef.current.delete(key);
-        if (original === undefined) return;
-        if (String(event.currentTarget.value ?? "") !== original) onUpdateValue(row.id, column, original);
         onSaveCell(row, column);
     }
 
@@ -47,7 +47,7 @@ export default function PricePendingTable({
             onFocus: event => handleFocus(row, column, event),
             onChange: event => onUpdateValue(row.id, column, event.target.value),
             onKeyDown: event => handleKeyDown(row, column, event),
-            onBlur: event => handleBlur(row, column, event)
+            onBlur: () => handleBlur(row, column)
         };
     }
 
