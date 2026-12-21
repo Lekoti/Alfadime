@@ -16,6 +16,18 @@ function proposalKey(value) {
         String(value.updatedAt || "")
     ]);
 }
+function laboratoryKey(value) {
+    return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/#\s*/g, "").replace(/\s+/g, " ").trim().toUpperCase()
+        .replace(/(?:\s*-\s*|\s+)\d+\s*$/, "").trim();
+}
+function assertUniqueLaboratory(database, id, value) {
+    const key = laboratoryKey(value);
+    if (!key) return;
+    const rows = database.prepare("SELECT id, laboratory FROM price_pending_rows WHERE active = 1 AND id <> ?").all(id);
+    const duplicate = rows.find(item => laboratoryKey(item.laboratory) === key);
+    if (duplicate) throw new Error(`Já existe um cadastro ativo para o laboratório: ${duplicate.laboratory}.`);
+}
 function execute(payload, acceptProposal) {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Dados da edição inválidos.");
     if (typeof payload.id !== "string" || !payload.id.trim()) throw new Error("Identificador obrigatório.");
@@ -40,6 +52,7 @@ function execute(payload, acceptProposal) {
         const proposalChanged = acceptProposal &&
             proposalKey(parseObject(row.pending_external_updates)[payload.column]) !== proposalKey(payload.expectedProposal);
         if (valueChanged || proposalChanged) return { conflict: true, row: repository.getRowById(payload.id) };
+        if (!acceptProposal && payload.column === "laboratory") assertUniqueLaboratory(database, payload.id, payload.value);
         const saved = acceptProposal
             ? repository.acceptExternalCellUpdate({ id: payload.id, column: payload.column })
             : repository.updateCell(payload.id, payload.column, payload.value);
