@@ -2,6 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getFriendlyErrorMessage, isDatabaseBusyError } from "../utils/price-pending.utils";
 import { PricePendingEditJournal } from "../utils/price-pending-edit-journal";
 
+function describeColumn(column) {
+    if (column === "laboratory") return "Laboratório";
+    if (column === "observation") return "Observação";
+    const match = /^(precos|pendencias)_ok_([a-z0-9]+)$/i.exec(String(column || ""));
+    if (match) return `${match[1].toLowerCase() === "precos" ? "Preços" : "Pendências"} ${match[2].toUpperCase()}`;
+    return String(column || "");
+}
+
 export default function usePricePendingRows({ permissions, enabled = true }) {
     const [allRows, setRenderedRows] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -55,6 +63,23 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             setReadOnly(true);
         }
         setError(getFriendlyErrorMessage(failure, failure?.message || fallback));
+    }, []);
+    const describePending = useCallback(action => {
+        const byLaboratory = new Map();
+        for (const entry of journalRef.current.cells.values()) {
+            const row = serverRowsRef.current.find(item => item.id === entry.id);
+            const name = String(row?.laboratory || "").trim() || `registro ${entry.id}`;
+            if (!byLaboratory.has(name)) byLaboratory.set(name, []);
+            byLaboratory.get(name).push(describeColumn(entry.column));
+        }
+        const items = [...byLaboratory].map(([name, columns]) => `${name} (${columns.join(", ")})`);
+        if (items.length) {
+            const extra = items.length > 3 ? ` e mais ${items.length - 3}` : "";
+            const conflict = conflictsRef.current.size ? " Há conflito: use Revisar ou Descartar rascunho na célula." : "";
+            return `Conclua a edição antes de ${action}: ${items.slice(0, 3).join("; ")}${extra}.${conflict}`;
+        }
+        if (pendingRef.current) return `Aguarde o salvamento em andamento antes de ${action}.`;
+        return `Aguarde a operação em andamento antes de ${action}.`;
     }, []);
 
     const loadRows = useCallback(async ({ silent = false } = {}) => {
@@ -292,7 +317,7 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
     const runExclusive = useCallback(async (allowed, work) => {
         if (!allowed) throw new Error("Você não tem permissão para executar esta operação.");
         if (readOnlyRef.current) throw new Error("Banco em modo somente leitura. Reconecte antes de continuar.");
-        if (pendingRef.current || journalRef.current.size || structuralRef.current) throw new Error("Conclua os salvamentos antes de executar esta operação.");
+        if (pendingRef.current || journalRef.current.size || structuralRef.current) throw new Error(describePending("executar esta operação"));
         structuralRef.current = true;
         epochRef.current += 1;
         if (mountedRef.current) setStructuralSaving(true);
@@ -303,7 +328,7 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             epochRef.current += 1;
             if (mountedRef.current) setStructuralSaving(false);
         }
-    }, [report]);
+    }, [report, describePending]);
     const acceptExternalUpdate = useCallback(async payload => {
         await flushPendingEdits();
         const permission = permissionsRef.current;
@@ -344,7 +369,7 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
     const refreshRows = useCallback(async () => {
         if (!permissionsRef.current.canRefresh) { setError("Você não tem permissão para atualizar as planilhas."); return; }
         if (readOnlyRef.current) { setError("Reconecte o banco antes de atualizar."); return; }
-        if (pendingRef.current || journalRef.current.size || structuralRef.current) { setError("Conclua as edições antes de atualizar as planilhas."); return; }
+        if (pendingRef.current || journalRef.current.size || structuralRef.current) { setError(describePending("atualizar as planilhas")); return; }
         setRefreshing(true); setError(""); setSuccess("");
         try {
             const result = await window.alfadime.pricePending.refresh();
@@ -368,11 +393,12 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             setSuccess(`Atualização concluída. ${result.filesFound || 0} arquivo(s); ${result.processed || 0} processado(s); ${result.alreadyProcessed || 0} já processado(s); ${result.failures || 0} falha(s).`);
         } catch (failure) { report(failure, "Não foi possível atualizar os dados."); }
         finally { if (mountedRef.current) setRefreshing(false); }
-    }, [loadRows, report]);
+    }, [loadRows, report, describePending]);
 
     const addLaboratory = useCallback(async laboratoryName => {
         if (!permissionsRef.current.canAddLaboratory) { setError("Você não tem permissão para adicionar laboratórios."); return false; }
-        if (readOnlyRef.current || pendingRef.current || structuralRef.current || journalRef.current.size) { setError("Conclua as edições e verifique a conexão antes de adicionar."); return false; }
+        if (readOnlyRef.current) { setError("Banco em modo somente leitura. Reconecte antes de adicionar."); return false; }
+        if (pendingRef.current || structuralRef.current || journalRef.current.size) { setError(describePending("adicionar")); return false; }
         const laboratory = String(laboratoryName || "").trim();
         if (!laboratory) { setError("Digite o nome do laboratório e o código."); return false; }
         structuralRef.current = true; epochRef.current += 1; setStructuralSaving(true); setError("");
@@ -383,10 +409,11 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             return true;
         } catch (failure) { report(failure, "Não foi possível adicionar o laboratório."); return false; }
         finally { structuralRef.current = false; if (mountedRef.current) setStructuralSaving(false); }
-    }, [setAllRows, report]);
+    }, [setAllRows, report, describePending]);
     const removeLaboratory = useCallback(async row => {
         if (!permissionsRef.current.canRemoveLaboratory) { setError("Você não tem permissão para remover laboratórios."); return; }
-        if (readOnlyRef.current || pendingRef.current || structuralRef.current || journalRef.current.size) { setError("Conclua as edições e verifique a conexão antes de remover."); return; }
+        if (readOnlyRef.current) { setError("Banco em modo somente leitura. Reconecte antes de remover."); return; }
+        if (pendingRef.current || structuralRef.current || journalRef.current.size) { setError(describePending("remover")); return; }
         structuralRef.current = true; epochRef.current += 1; setStructuralSaving(true); setError("");
         try {
             await window.alfadime.pricePending.remove(row.id);
@@ -394,7 +421,7 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
             setAllRows(current => current.filter(item => item.id !== row.id));
         } catch (failure) { report(failure, "Não foi possível remover o laboratório."); }
         finally { structuralRef.current = false; if (mountedRef.current) setStructuralSaving(false); }
-    }, [setAllRows, report]);
+    }, [setAllRows, report, describePending]);
 
     useEffect(() => {
         mountedRef.current = true;

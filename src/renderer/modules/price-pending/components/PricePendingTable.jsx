@@ -27,11 +27,7 @@ export default function PricePendingTable({
     }
 
     function handleKeyDown(row, column, event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            originalsRef.current.set(cellKey(row, column), String(event.currentTarget.value ?? ""));
-            onSaveCell(row, column);
-        } else if (event.key === "Escape") {
+        if (event.key === "Escape") {
             event.preventDefault();
             event.currentTarget.blur();
         }
@@ -103,7 +99,7 @@ export default function PricePendingTable({
                                     <td className="laboratory-cell">
                                         <PricePendingPriorityMenu row={row} disabled={readOnly || interactionLocked || !permissions.canEditLaboratory} onSelect={onSelectPriority} />
                                         <input type="text" value={row.laboratory || ""} disabled={readOnly || interactionLocked || !permissions.canEditLaboratory}
-                                            {...cellHandlers(row, "laboratory")} title="Edite e pressione Enter para salvar. Esc cancela." />
+                                            {...cellHandlers(row, "laboratory")} title={row.laboratory || ""} />
                                         {conflictActions(row, "laboratory")}
                                     </td>
                                 )}
