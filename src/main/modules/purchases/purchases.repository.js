@@ -783,9 +783,7 @@ function upsertCurveProducts(products, source = {}) {
                 .createHash("sha256")
                 .update(
                     JSON.stringify(
-                        hashColumns.map(
-                            (column) => row[column]
-                        )
+                        [...hashColumns.map((column) => row[column]), normalizeText(getValue(product, "cod_prod_global", "codProdGlobal", "Cod_Prod_Global")), normalizeText(getValue(product, "cod_fabr_global", "codFabrGlobal"))]
                     )
                 )
                 .digest("hex");
