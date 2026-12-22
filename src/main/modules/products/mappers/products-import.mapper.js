@@ -33,12 +33,14 @@ function normalizeText(value) {
 }
 
 
+// Retorna 1 (sim), 0 (nao) ou null quando a celula/coluna esta vazia ou ausente.
+// null preserva o valor atual do catalogo na atualizacao (COALESCE) e usa o padrao na insercao.
 function normalizeBoolean(value) {
     const text = normalizeText(value);
 
 
     if (!text) {
-        return 0;
+        return null;
     }
 
 

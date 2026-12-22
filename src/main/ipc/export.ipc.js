@@ -36,7 +36,27 @@ const {
 );
 
 
+const authorization = require(
+    "../modules/price-pending/price-pending-authorization"
+);
+
+
 let registered = false;
+
+
+function guarded(moduleKey, work) {
+    return (event, ...args) => {
+        const auth = authorization.context();
+
+
+        if (moduleKey) {
+            auth.requireModule(moduleKey);
+        }
+
+
+        return work(...args);
+    };
+}
 
 
 function registerExportIpc() {
@@ -50,66 +70,66 @@ function registerExportIpc() {
 
     ipcMain.handle(
         "export:preferences:get",
-        (event, moduleKey) => {
+        guarded(null, (moduleKey) => {
             return preferencesRepository.getExportPreference(
                 moduleKey
             );
-        }
+        })
     );
 
 
     ipcMain.handle(
         "export:preferences:save",
-        (event, moduleKey, columns) => {
+        guarded(null, (moduleKey, columns) => {
             return preferencesRepository.saveExportPreference(
                 moduleKey,
                 columns
             );
-        }
+        })
     );
 
 
     ipcMain.handle(
         "export:products",
-        (event, filters, columns) => {
+        guarded("products", (filters, columns) => {
             return exportProductsAdvanced(
                 filters,
                 columns
             );
-        }
+        })
     );
 
 
     ipcMain.handle(
         "export:product-audit",
-        (event, filters, columns) => {
+        guarded("product-audit", (filters, columns) => {
             return exportAuditExcel(
                 filters,
                 columns
             );
-        }
+        })
     );
 
 
     ipcMain.handle(
         "export:product-corrections",
-        (event, filters, columns) => {
+        guarded("product-corrections", (filters, columns) => {
             return exportCorrectionsExcel(
                 filters,
                 columns
             );
-        }
+        })
     );
 
 
     ipcMain.handle(
         "export:industry-contacts",
-        (event, filters, columns, rows) => {
+        guarded("industry-contacts", (filters, columns, rows) => {
             return exportIndustryContactsExcel(
                 rows,
                 columns
             );
-        }
+        })
     );
 }
 

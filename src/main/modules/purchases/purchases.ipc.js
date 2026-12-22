@@ -4,6 +4,7 @@ const purchasesService = require('./purchases.service');
 const { synchronizePurchasesCurveExcel } = require('./purchases-import.service');
 const exportService = require('./purchases-export.service');
 const authHandler = require('../auth/authHandler');
+const authorization = require('../price-pending/price-pending-authorization');
 const {
     getSyncMetadata,
     setSyncMetadata
@@ -67,28 +68,42 @@ function requireSyncPermission() {
 
 
 
+function requirePurchasesAccess(action) {
+    return authorization.context().requireModule('purchases', action);
+}
+
+
+
 
 
 function registerPurchasesIpc() {
     ipcMain.handle('purchases:list-suggestions', async (event, filters) => {
+        requirePurchasesAccess();
+
         return await purchasesService.listPurchaseSuggestions(filters);
     });
 
 
 
     ipcMain.handle('purchases:get-filter-options', async (event, field) => {
+        requirePurchasesAccess();
+
         return await purchasesService.getPurchaseFilterOptions(field);
     });
 
 
 
     ipcMain.handle('purchases:get-last-sync', () => {
+        requirePurchasesAccess();
+
         return getSyncMetadata('purchases');
     });
 
 
 
     ipcMain.handle('purchases:sync-curve-excel', async () => {
+        requirePurchasesAccess('can_sync');
+
         const user = requireSyncPermission();
 
 
@@ -120,6 +135,8 @@ function registerPurchasesIpc() {
 
 
     ipcMain.handle('purchases:set-quantity-override', async (event, payload) => {
+        requirePurchasesAccess('can_edit');
+
         const { id, quantity } = payload || {};
 
 
@@ -130,18 +147,24 @@ function registerPurchasesIpc() {
 
 
     ipcMain.handle('purchases:get-quantity-overrides-count', async () => {
+        requirePurchasesAccess();
+
         return await purchasesService.getQuantityOverridesCount();
     });
 
 
 
     ipcMain.handle('purchases:clear-quantity-overrides', async () => {
+        requirePurchasesAccess('can_edit');
+
         return await purchasesService.clearQuantityOverrides();
     });
 
 
 
     ipcMain.handle('purchases:export-excel', async (event, payload) => {
+        requirePurchasesAccess();
+
         const {
             selectedIds,
             selectAllFiltered,

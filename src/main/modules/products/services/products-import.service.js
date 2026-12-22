@@ -126,12 +126,30 @@ function buildUnionKey(branch, value, type) {
     return `${normalizedBranch}|${type}|${normalizedValue}`;
 }
 
+function buildRawKey(branch, value, type) {
+    const normalizedBranch = String(branch || "").trim();
+    const rawValue = value === null || value === undefined ? "" : String(value).trim();
+
+    if (!normalizedBranch || !rawValue) {
+        return null;
+    }
+
+    return `${normalizedBranch}|${type}|${rawValue}`;
+}
+
+
 function buildExcelValueIndex(products = []) {
     const index = new Map();
 
     for (const product of products) {
         const codeKey = buildUnionKey(product.branch, product.code, "code");
         const eanKey = buildUnionKey(product.branch, product.ean, "ean");
+
+        for (const rawKey of [buildRawKey(product.branch, product.code, "code"), buildRawKey(product.branch, product.ean, "ean")]) {
+            if (rawKey && !index.has(rawKey)) {
+                index.set(rawKey, product);
+            }
+        }
 
         if (codeKey && !index.has(codeKey)) {
             index.set(codeKey, product);
