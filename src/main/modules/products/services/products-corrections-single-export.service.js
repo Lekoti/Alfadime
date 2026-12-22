@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { escapeCsvValue } = require("../../../utils/csv.utils");
 
 const {
     app,
@@ -186,21 +187,6 @@ function formatControlsLot(value) {
         : "N";
 }
 
-
-function escapeCsvValue(value) {
-    const text = String(value ?? "");
-
-    if (
-        text.includes(";") ||
-        text.includes('"') ||
-        text.includes("\n") ||
-        text.includes("\r")
-    ) {
-        return `"${text.replace(/"/g, '""')}"`;
-    }
-
-    return text;
-}
 
 
 function buildCsvContent(rows) {

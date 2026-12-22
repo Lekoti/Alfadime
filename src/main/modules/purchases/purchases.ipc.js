@@ -17,8 +17,7 @@ const {
 
 
 
-const PURCHASES_CURVE_EXCEL_PATH =
-    '\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx';
+const { PURCHASES_CURVE_EXCEL_PATH } = require('./purchases.config');
 
 
 

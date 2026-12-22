@@ -8,8 +8,7 @@ const authorization = require("../../price-pending/price-pending-authorization")
 const { getSyncMetadata, setSyncMetadata } = require("../../../database/sync-metadata.repository");
 const { USER_ROLES } = require("../../auth/userRoles.constants");
 
-const PURCHASES_CURVE_EXCEL_PATH =
-    "\\\\\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx";
+const { PURCHASES_CURVE_EXCEL_PATH } = require("../../purchases/purchases.config");
 
 let registered = false;
 

@@ -2,6 +2,7 @@ const path = require("node:path");
 const XLSX = require("xlsx");
 const repository = require("./purchases.repository");
 const { getEffectiveCurve } = require("./purchases-calculation.service");
+const { calculateRecentAverages } = require("./purchases-averages");
 
 function normalizeHeader(value) {
     return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
@@ -135,27 +136,6 @@ function mapCurveRow(row) {
     };
 }
 
-function calculateRecentAverages(product) {
-    const quantities = [product.janquantity, product.febquantity, product.marquantity, product.aprquantity, product.mayquantity, product.junquantity, product.julquantity, product.augquantity, product.sepquantity, product.octquantity, product.novquantity, product.decquantity];
-    const currentMonth = new Date().getMonth();
-    const average = (months) => {
-        let total = 0;
-
-        for (let offset = 0; offset < months; offset += 1) {
-            total += quantities[(currentMonth - offset + 12) % 12];
-        }
-
-        return total / months;
-    };
-
-    return {
-        ...product,
-        average_sale_12m: product.average_sale_12m || average(12),
-        average_sale_6m: average(6),
-        average_sale_3m: average(3)
-    };
-}
-
 function readPurchasesCurveRows(filePath) {
     const workbook = XLSX.readFile(filePath, { cellDates: false, raw: false });
     const sheetName = workbook.SheetNames[0];
@@ -165,7 +145,7 @@ function readPurchasesCurveRows(filePath) {
     }
 
     const sourceRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: null, raw: false });
-    const products = sourceRows.map(mapCurveRow).filter((item) => item !== null).map(calculateRecentAverages);
+    const products = sourceRows.map(mapCurveRow).filter((item) => item !== null).map((item) => calculateRecentAverages(item));
 
     return {
         sheetName,
