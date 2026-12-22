@@ -41,7 +41,14 @@ const FILTER_FIELDS = {
     updatedat: "updated_at"
 };
 
+const quantityOverrideChecked = new WeakSet();
+const contentHashChecked = new WeakSet();
+
 function ensureQuantityOverrideColumn(database) {
+    if (quantityOverrideChecked.has(database)) {
+        return;
+    }
+
     const columns = database
         .prepare("PRAGMA table_info(purchase_curve_products)")
         .all();
@@ -55,9 +62,15 @@ function ensureQuantityOverrideColumn(database) {
             "ALTER TABLE purchase_curve_products ADD COLUMN quantity_override REAL"
         );
     }
+
+    quantityOverrideChecked.add(database);
 }
 
 function ensureContentHashColumn(database) {
+    if (contentHashChecked.has(database)) {
+        return;
+    }
+
     const columns = database
         .prepare("PRAGMA table_info(purchase_curve_products)")
         .all();
@@ -71,6 +84,8 @@ function ensureContentHashColumn(database) {
             "ALTER TABLE purchase_curve_products ADD COLUMN content_hash TEXT"
         );
     }
+
+    contentHashChecked.add(database);
 }
 
 function getValue(object, ...keys) {

@@ -15,6 +15,7 @@ const EXTERNAL_COLUMNS = EDITABLE_COLUMNS.filter((column) => column !== "laborat
 const VALID_BRANCHES = ["DPR", "AMS", "DMT", "DMS", "DSC"];
 let industryGlobalCodeMapCache = null;
 let industryGlobalCodeMapCacheAt = 0;
+let industryGlobalCodeMapCacheVersion = null;
 const INDUSTRY_GLOBAL_CODE_CACHE_TTL_MS = 10 * 60 * 1000;
 
 function parseJsonObject(value) {
@@ -58,11 +59,30 @@ function hasTable(database, tableName) {
     return Boolean(result);
 }
 
+function getCurveSourceVersion() {
+    try {
+        const database = getLocalDatabase();
+
+        if (!hasTable(database, "product_purchase_curve")) {
+            return "none";
+        }
+
+        const row = database
+            .prepare(`SELECT COUNT(*) AS total, MAX(updated_at) AS last_update FROM product_purchase_curve`)
+            .get();
+
+        return String(row.total) + "|" + String(row.last_update);
+    } catch {
+        return "unknown";
+    }
+}
+
 function getIndustryGlobalCodeMap(options = {}) {
     const forceRefresh = options.forceRefresh === true;
     const cacheExpired = Date.now() - industryGlobalCodeMapCacheAt > INDUSTRY_GLOBAL_CODE_CACHE_TTL_MS;
+    const sourceVersion = getCurveSourceVersion();
 
-    if (industryGlobalCodeMapCache && !forceRefresh && !cacheExpired) {
+    if (industryGlobalCodeMapCache && !forceRefresh && !cacheExpired && sourceVersion === industryGlobalCodeMapCacheVersion) {
         return industryGlobalCodeMapCache;
     }
 
@@ -72,6 +92,7 @@ function getIndustryGlobalCodeMap(options = {}) {
     if (!hasTable(database, "product_purchase_curve")) {
         industryGlobalCodeMapCache = codes;
         industryGlobalCodeMapCacheAt = Date.now();
+        industryGlobalCodeMapCacheVersion = sourceVersion;
         return codes;
     }
 
@@ -83,6 +104,7 @@ function getIndustryGlobalCodeMap(options = {}) {
     if (!hasGlobalCode || (!hasLab && !hasLaboratoryName)) {
         industryGlobalCodeMapCache = codes;
         industryGlobalCodeMapCacheAt = Date.now();
+        industryGlobalCodeMapCacheVersion = sourceVersion;
         return codes;
     }
 
@@ -102,6 +124,7 @@ function getIndustryGlobalCodeMap(options = {}) {
 
     industryGlobalCodeMapCache = codes;
     industryGlobalCodeMapCacheAt = Date.now();
+    industryGlobalCodeMapCacheVersion = sourceVersion;
     return codes;
 }
 
