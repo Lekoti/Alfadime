@@ -12,6 +12,8 @@ const SYNC_CHUNK_SIZE = 200;
 const QUARANTINE_MIN_CATALOG = 100;
 const QUARANTINE_MAX_RATIO = 0.3;
 const DEACTIVATE_MIN_MATCH_RATIO = 0.5;
+const CONSOLIDATION_MIN_ALLOWED = 50;
+const CONSOLIDATION_MAX_RATIO = 0.05;
 
 
 const PRODUCT_COMPARISON_FIELDS = ["sirius_code","ean","sap_code","group_code","active_ingredient","commercial_name","manufacturer_code","brand","unit","standard_box","controls_lot","ms_registration","reference_code","therapeutic_class_code","height","width","length","category_code","active"];
@@ -304,6 +306,11 @@ function consolidateDuplicateProducts(database, existingProducts) {
     const movePurchaseCurve = database.prepare("UPDATE OR IGNORE product_purchase_curve SET product_id = ? WHERE product_id = ?");
     const moveQuarantine = database.prepare("UPDATE OR IGNORE product_quarantine SET product_id = ? WHERE product_id = ?");
 
+    const existingTables = new Set(database.prepare("SELECT name FROM sqlite_master WHERE type = ?").all("table").map((row) => row.name));
+    const moveReferences = ["product_corrections", "product_change_history", "purchase_order_items"]
+        .filter((tableName) => existingTables.has(tableName))
+        .map((tableName) => database.prepare("UPDATE " + tableName + " SET product_id = ? WHERE product_id = ?"));
+
 
     const updateProduct = database.prepare("\n        UPDATE product_catalog\n        SET\n            code = @code,\n            sirius_code = @sirius_code,\n            ean = @ean,\n            sap_code = @sap_code,\n            group_code = @group_code,\n            active_ingredient = @active_ingredient,\n            commercial_name = @commercial_name,\n            manufacturer_code = @manufacturer_code,\n            brand = @brand,\n            unit = @unit,\n            standard_box = @standard_box,\n            controls_lot = @controls_lot,\n            ms_registration = @ms_registration,\n            reference_code = @reference_code,\n            therapeutic_class_code = @therapeutic_class_code,\n            height = @height,\n            width = @width,\n            length = @length,\n            category_code = @category_code,\n            active = @active\n        WHERE id = @id\n    ");
 
@@ -312,6 +319,35 @@ function consolidateDuplicateProducts(database, existingProducts) {
         return hasValue(primary[field]) ? primary[field] : duplicate[field];
     };
 
+
+    let plannedRemovals = 0;
+
+    for (const group of groups.values()) {
+        if (group.length < 2) {
+            continue;
+        }
+
+        const groupPrimary = group.find((product) => hasValue(product.code)) || group[0];
+        const groupPrimaryName = normalizeComparisonValue(groupPrimary.commercial_name);
+
+        plannedRemovals += group.filter((product) => {
+            if (product.id === groupPrimary.id) {
+                return false;
+            }
+
+            const duplicateName = normalizeComparisonValue(product.commercial_name);
+
+            return !groupPrimaryName || !duplicateName || groupPrimaryName === duplicateName;
+        }).length;
+    }
+
+    const maxRemovals = Math.max(CONSOLIDATION_MIN_ALLOWED, Math.ceil(existingProducts.length * CONSOLIDATION_MAX_RATIO));
+
+    if (plannedRemovals > maxRemovals) {
+        console.warn("[CONSOLIDACAO] Unificacao ignorada: " + plannedRemovals + " duplicados (limite " + maxRemovals + ").");
+
+        return;
+    }
 
     const removedIds = new Set();
 
@@ -361,6 +397,10 @@ function consolidateDuplicateProducts(database, existingProducts) {
             for (const duplicate of duplicates) {
                 movePurchaseCurve.run(primary.id, duplicate.id);
                 moveQuarantine.run(primary.id, duplicate.id);
+
+                for (const moveReference of moveReferences) {
+                    moveReference.run(primary.id, duplicate.id);
+                }
                 deleteQuarantine.run(duplicate.id);
                 deletePurchaseCurve.run(duplicate.id);
                 deleteProduct.run(duplicate.id);
@@ -371,6 +411,8 @@ function consolidateDuplicateProducts(database, existingProducts) {
 
 
     consolidate();
+
+    console.log("[CONSOLIDACAO] duplicados unidos:", removedIds.size);
 
 
     const remainingProducts = existingProducts.filter((product) => !removedIds.has(product.id));
@@ -408,6 +450,16 @@ function syncProducts(products = [], source = {}) {
 
 
     consolidateDuplicateProducts(database, existingProducts);
+
+    const protectedFieldsByProduct = new Map();
+
+    for (const correction of database.prepare("SELECT product_id, field_name FROM product_corrections WHERE status = ?").all("sent_internal")) {
+        if (!protectedFieldsByProduct.has(correction.product_id)) {
+            protectedFieldsByProduct.set(correction.product_id, new Set());
+        }
+
+        protectedFieldsByProduct.get(correction.product_id).add(correction.field_name);
+    }
 
 
     const productsByCode = new Map();
@@ -486,6 +538,14 @@ function syncProducts(products = [], source = {}) {
 
         if (existingProduct) {
             matchedExistingIds.add(existingProduct.id);
+
+            const protectedFields = protectedFieldsByProduct.get(existingProduct.id);
+
+            if (protectedFields) {
+                for (const protectedField of protectedFields) {
+                    item[protectedField] = null;
+                }
+            }
 
 
             if (hasProductChanges(existingProduct, item)) {
