@@ -5,13 +5,7 @@ const {
     getUnifiedLaboratoryOptions
 } = require("../../utils/laboratory-filter.utils");
 
-const BRANCHES = {
-    DPR: "DIMEBRAS PR",
-    AMS: "ALFAMED MS",
-    DMT: "DIMEBRAS MT",
-    DMS: "DIMEBRAS MS",
-    DSC: "DIMEBRAS SC"
-};
+const { BRANCH_NAMES_BY_KEY: BRANCHES } = require("../../config/branches.config");
 
 const MAX_PAGE_SIZE = 10000;
 const MAX_FILTER_OPTIONS = 500;

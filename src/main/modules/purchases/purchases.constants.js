@@ -26,13 +26,7 @@ const STATUS_LABELS = {
   [STATUS.RECEIVED]: 'Recebido'
 };
 
-const BRANCHES = {
-  DPR: "DIMEBRAS PR",
-  AMS: "ALFAMED MS",
-  DMT: "DIMEBRAS MT",
-  DMS: "DIMEBRAS MS",
-  DSC: "DIMEBRAS SC"
-};
+const { BRANCH_NAMES_BY_KEY: BRANCHES } = require("../../config/branches.config");
 
 module.exports = {
   STATUS,
