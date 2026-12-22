@@ -18,11 +18,11 @@ Data: 22/12/2026 | Base auditada: main | Plano executado por fases em branches p
 | P-10 | Media | sirius_code derivado de 3 formas | product-audit.repository.js | Corrigido (PR #3) |
 | P-11 | Media | Auditoria carrega todos os ativos a cada pagina | product-audit.service.js, product-audit.repository.js | Corrigido (PR #4): cache dos achados por versao do catalogo; validacao so de EAN-13 mantida |
 | P-12 | Media | Consulta NF sem indice (LTRIM/TRIM/CAST) | nf-import.repository.js | Corrigido (PR #4): consulta por indice com fallback |
-| P-13 | Media | XLSX.readFile sincrono em rede no main; curva lida duas vezes | products-import.service.js, purchases-import.service.js | Parcial (fix/produtos-fase4c): leitura duplicada removida; leitura sincrona mantida (exigiria tornar os leitores assincronos) |
+| P-13 | Media | XLSX.readFile sincrono em rede no main; curva lida duas vezes | products-import.service.js, purchases-import.service.js | Parcial (PR #6): leitura duplicada removida; leitura sincrona mantida (exigiria tornar os leitores assincronos) |
 | P-14 | Media | Cache de 10 min do mapa de codigo global apos sincronizar | price-pending.repository.js | Corrigido (PR #5): cache invalida ao mudar a curva |
 | P-15 | Media | Schema alterado fora de migracoes (ALTER/PRAGMA em leitura) | purchases.repository.js | Corrigido (PR #5): checagem uma vez por conexao, sem nova migracao |
 | P-16 | Media | Linhas da curva sem produto sao descartadas (notLinked) | purchases.repository.js | Mantido: a contagem notLinked ja e retornada pela sincronizacao |
-| P-17 | Media | Filial em 3 formatos com normalizadores duplicados | varios | Pendente (Fase 4) |
+| P-17 | Media | Filial em 3 formatos com normalizadores duplicados | varios | Parcial (fix/produtos-fase4d): modulo unico src/main/config/branches.config.js (toBranchKey, toBranchName, isValidBranchKey) usado por nf-import, purchases (constants e repository), product-audit-notifications e app.config; fora do escopo: renderer, email-spreadsheet-processor.service.js, contatos e Preco e Pendencias |
 | P-18 | Baixa | Medias 3/6 meses incluem mes parcial | purchases-import.service.js | Pendente (Fase 5) |
 | P-19 | Baixa | Caminho da curva em 4 lugares; barras extras em products.ipc.js | products.ipc.js | Pendente (Fase 5) |
 | P-20 | Baixa | Testes por regex no codigo-fonte | tests/products-regression.cjs | Pendente (Fase 5) |
@@ -38,8 +38,8 @@ Data: 22/12/2026 | Base auditada: main | Plano executado por fases em branches p
 | 2 | P-04 | Permissoes reais no main | PR #3 (mergeado) |
 | 3 | P-06, P-07, P-08, P-10, P-16 | Integridade da sincronizacao | PR #3 (mergeado) |
 | 4 | P-09, P-11, P-12, P-14, P-15 | Consistencia e desempenho | PR #4 e PR #5 (mergeados) |
-| 4 | P-13 | Leitura unica da curva | fix/produtos-fase4c |
-| 4 | P-17 | Padronizar filial | pendente |
+| 4 | P-13 | Leitura unica da curva | PR #6 (mergeado) |
+| 4 | P-17 | Padronizar filial | fix/produtos-fase4d |
 | 5 | P-18 a P-22 | Higiene | a criar |
 
-Regras: um commit por fase; build e teste local antes de commit/push; nenhum codigo sem autorizacao; ler o arquivo completo no VS Code antes de editar.
+Regras: um commit por fase; build e teste local antes de commit/push; nenhum codigo sem autorizacao; ler o arquivo completo no GitHub (espelho do VS Code) antes de editar.

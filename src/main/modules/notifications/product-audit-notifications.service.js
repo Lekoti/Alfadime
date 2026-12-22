@@ -1,20 +1,13 @@
 const { getDatabase } = require("../../database/connection");
 const auditService = require("../product-audit/product-audit.service");
 const repository = require("./notifications.repository");
+const { toBranchKey } = require("../../config/branches.config");
 
 const SOURCE = "product-audit";
 const TYPE = "PRODUCT_DIVERGENCE";
-const BRANCHES = {
-    DPR: "DPR", "DIMEBRAS PR": "DPR",
-    AMS: "AMS", "ALFAMED MS": "AMS",
-    DMT: "DMT", "DIMEBRAS MT": "DMT",
-    DMS: "DMS", "DIMEBRAS MS": "DMS",
-    DSC: "DSC", "DIMEBRAS SC": "DSC"
-};
-
 function getBranch(value) {
     const key = String(value ?? "").trim().toUpperCase();
-    const branch = BRANCHES[key];
+    const branch = toBranchKey(key);
     if (!branch) throw new Error(`Filial não reconhecida na auditoria: ${key}`);
     return branch;
 }

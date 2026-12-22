@@ -9,6 +9,7 @@
 
 
 const path = require('node:path');
+const { BRANCH_NAMES_BY_KEY } = require('./branches.config');
 
 
 
@@ -159,13 +160,7 @@ const PURCHASES_CONFIG = {
 
 
     // Filiais
-    BRANCHES: {
-        DPR: 'DIMEBRAS PR',
-        AMS: 'ALFAMED MS',
-        DMT: 'DIMEBRAS MT',
-        DMS: 'DIMEBRAS MS',
-        DSC: 'DIMEBRAS SC'
-    }
+    BRANCHES: BRANCH_NAMES_BY_KEY
 };
 
 

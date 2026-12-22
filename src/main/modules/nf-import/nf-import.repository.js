@@ -1,5 +1,5 @@
 const { getDatabase } = require("../../database/connection");
-const { BRANCHES } = require("./nf-import.constants");
+const { toBranchKey } = require("../../config/branches.config");
 const MAX_EAN_LENGTH = 14;
 const INDEXED_BATCH_SIZE = 50;
 const LEGACY_BATCH_SIZE = 200;
@@ -14,8 +14,7 @@ const PRODUCT_SELECT = `
 `;
 function normalizeBranch(value) {
     const text = String(value ?? "").trim().toUpperCase();
-    return BRANCHES.find((branch) => [branch.key, branch.name, branch.code, branch.folder].includes(text) ||
-        (/^\d+$/.test(text) && Number(text) === Number(branch.code)))?.key || text;
+    return toBranchKey(text) || text;
 }
 function normalizeEanKey(value) {
     return String(value ?? "").trim().replace(/^0+/, "");
