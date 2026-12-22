@@ -50,6 +50,11 @@ function buildProductsFilters(filters = {}) {
     }
 
 
+    if (filters.brand) {
+        whereClause += "\n            AND pc.brand = ?\n        ";
+        params.push(String(filters.brand));
+    }
+
     const laboratory = filters.laboratory_code ?? filters.laboratory;
 
 

@@ -80,6 +80,33 @@ function getActiveProducts() {
 }
 
 
+function getCatalogVersion() {
+    const database = getDatabase();
+
+    const catalog = database
+        .prepare(`
+            SELECT COUNT(*) AS total, MAX(updated_at) AS last_update
+            FROM product_catalog
+            WHERE active = 1
+        `)
+        .get();
+
+    const curve = database
+        .prepare(`
+            SELECT COUNT(*) AS total, MAX(updated_at) AS last_update
+            FROM product_purchase_curve
+        `)
+        .get();
+
+    return [
+        catalog.total,
+        catalog.last_update,
+        curve.total,
+        curve.last_update
+    ].join("|");
+}
+
+
 function getDistinctValues(field) {
     if (!ALLOWED_FILTER_FIELDS.includes(field)) {
         throw new Error(
@@ -110,6 +137,7 @@ function getDistinctValues(field) {
 
 module.exports = {
     getActiveProducts,
+    getCatalogVersion,
     getDistinctValues,
     ALLOWED_FILTER_FIELDS
 };

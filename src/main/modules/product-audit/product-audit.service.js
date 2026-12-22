@@ -892,12 +892,37 @@ function issueMatchesFilters(issue, filters = {}) {
 }
 
 
+let auditCache = {
+    version: null,
+    issues: null
+};
+
+
+function getAllAuditIssues() {
+    const version = repository.getCatalogVersion();
+
+    if (
+        auditCache.issues &&
+        auditCache.version === version
+    ) {
+        return auditCache.issues;
+    }
+
+    const issues = buildAuditIssues(
+        repository.getActiveProducts()
+    );
+
+    auditCache = {
+        version,
+        issues
+    };
+
+    return issues;
+}
+
+
 function getFilteredAuditIssues(filters = {}) {
-    const products =
-        repository.getActiveProducts();
-
-
-    const allIssues = buildAuditIssues(products);
+    const allIssues = getAllAuditIssues();
 
 
     return allIssues
