@@ -439,7 +439,7 @@ async function synchronizeDatabaseExcel() {
 
     try {
         purchasesResult = await purchasesImportService.synchronizePurchasesCurveExcel(
-            PURCHASES_CURVE_EXCEL_PATH
+            PURCHASES_CURVE_EXCEL_PATH, purchasesReadResult
         );
     } catch (purchasesError) {
         purchasesWarning = "Produtos sincronizados, mas houve falha ao sincronizar compras: " + purchasesError.message;
