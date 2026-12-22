@@ -255,7 +255,7 @@ function hasProductChanges(existingProduct, excelProduct) {
     }
 
 
-    return PRODUCT_COMPARISON_FIELDS.some((field) => normalizeComparisonValue(existingProduct[field]) !== normalizeComparisonValue(excelProduct[field]));
+    return PRODUCT_COMPARISON_FIELDS.some((field) => hasValue(excelProduct[field]) && normalizeComparisonValue(existingProduct[field]) !== normalizeComparisonValue(excelProduct[field]));
 }
 
 
@@ -518,7 +518,7 @@ function syncProducts(products = [], source = {}) {
 
     const insertChunk = database.transaction((items) => {
         for (const item of items) {
-            insertProduct.run(item);
+            insertProduct.run({ ...item, controls_lot: item.controls_lot ?? 0, active: item.active ?? 1 });
             inserted += 1;
         }
     });
