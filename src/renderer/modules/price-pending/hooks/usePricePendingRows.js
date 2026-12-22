@@ -98,7 +98,13 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
                 window.alfadime.pricePending.listDrafts()
             ]);
             versionsRef.current = new Map((Array.isArray(versions) ? versions : []).map(item => [JSON.stringify([item.row_id, item.column_name]), Number(item.version)]));
+            const serverById = new Map(result.map(item => [item.id, item]));
             for (const draft of (Array.isArray(drafts) ? drafts : [])) {
+                const serverRow = serverById.get(draft.row_id);
+                if (!serverRow || String(serverRow[draft.column_name] ?? "") === String(draft.value ?? "")) {
+                    window.alfadime.pricePending.deleteDraft({ rowId: draft.row_id, column: draft.column_name }).catch(() => {});
+                    continue;
+                }
                 const draftKey = JSON.stringify([draft.row_id, draft.column_name]);
                 journalRef.current.write(draft.row_id, draft.column_name, draft.value);
                 expectedValuesRef.current.set(draftKey, String(draft.base_value ?? ""));
@@ -286,6 +292,9 @@ export default function usePricePendingRows({ permissions, enabled = true }) {
                 return { success: true };
             } catch (failure) {
                 journalRef.current.removeVersion(row.id, column, draft.version);
+                const failedTimer = draftTimersRef.current.get(cellKey);
+                if (failedTimer) { clearTimeout(failedTimer); draftTimersRef.current.delete(cellKey); }
+                window.alfadime.pricePending.deleteDraft({ rowId: row.id, column }).catch(() => {});
                 publish();
                 report(failure, "Não foi possível salvar a alteração.");
                 return { success: false };
