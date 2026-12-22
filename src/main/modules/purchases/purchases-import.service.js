@@ -174,8 +174,8 @@ function readPurchasesCurveRows(filePath) {
     };
 }
 
-function synchronizePurchasesCurveExcel(filePath) {
-    const { sheetName, totalRows, products } = readPurchasesCurveRows(filePath);
+function synchronizePurchasesCurveExcel(filePath, preloadedRead = null) {
+    const { sheetName, totalRows, products } = preloadedRead || readPurchasesCurveRows(filePath);
     const importHistory = repository.createImportHistory({
         sourcefilename: path.basename(filePath),
         sourcefilepath: filePath,
