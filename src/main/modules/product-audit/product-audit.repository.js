@@ -38,7 +38,16 @@ function getActiveProducts() {
                         TRIM(product_catalog.sirius_code),
                         ''
                     ),
-                    curve.cod_prod_global
+                    (
+                        SELECT TRIM(CAST(curve.cod_prod_global AS TEXT))
+                        FROM product_purchase_curve AS curve
+                        WHERE curve.product_id = product_catalog.id
+                            AND curve.cod_prod_global IS NOT NULL
+                            AND TRIM(CAST(curve.cod_prod_global AS TEXT)) <> ''
+                            AND CAST(curve.cod_prod_global AS TEXT) <> '1'
+                        ORDER BY curve.empresa ASC
+                        LIMIT 1
+                    )
                 ) AS sirius_code,
 
 
@@ -61,23 +70,6 @@ function getActiveProducts() {
                 product_catalog.category_code,
                 product_catalog.active
             FROM product_catalog
-            LEFT JOIN (
-                SELECT
-                    product_id,
-                    MAX(
-                        CASE
-                            WHEN cod_prod_global IS NOT NULL
-                                AND TRIM(CAST(cod_prod_global AS TEXT)) <> ''
-                                AND CAST(cod_prod_global AS TEXT) <> '1'
-                            THEN TRIM(CAST(cod_prod_global AS TEXT))
-                            ELSE NULL
-                        END
-                    ) AS cod_prod_global
-                FROM product_purchase_curve
-                GROUP BY product_id
-            ) AS curve
-                ON curve.product_id =
-                    product_catalog.id
             WHERE product_catalog.active = 1
             ORDER BY
                 product_catalog.ean ASC,
