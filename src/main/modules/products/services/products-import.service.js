@@ -1,4 +1,5 @@
 const path = require("node:path");
+const fs = require("node:fs");
 const XLSX = require("xlsx");
 
 const repository = require("../repositories/products.repository");
@@ -53,8 +54,9 @@ function validateHeaders(headers = []) {
     };
 }
 
-function readExcelProducts(filePath) {
-    const workbook = XLSX.readFile(filePath, { cellDates: false, raw: false });
+async function readExcelProducts(filePath) {
+    const fileBuffer = await fs.promises.readFile(filePath);
+    const workbook = XLSX.read(fileBuffer, { type: "buffer", cellDates: false, raw: false });
     const firstSheetName = workbook.SheetNames[0];
 
     if (!firstSheetName) {
@@ -160,7 +162,7 @@ function buildExcelValueIndex(products = []) {
 async function loadProductsFromExcel(filePath) {
     const fileName = path.basename(filePath);
     const startedAt = new Date().toISOString();
-    const readResult = readExcelProducts(filePath);
+    const readResult = await readExcelProducts(filePath);
     const validProducts = [];
     const errors = [];
 
@@ -287,12 +289,25 @@ async function synchronizeProductsExcel(filePath) {
     };
 }
 
+function createStageTimer(label) {
+    let last = performance.now();
+
+    return (stage) => {
+        const now = performance.now();
+        console.log(`${label} ${stage}: ${Math.round(now - last)} ms`);
+        last = now;
+    };
+}
+
 async function synchronizeDatabaseExcel() {
+    const stage = createStageTimer("[DATABASE][SYNC]");
     const { PRODUCTS_EXCEL_PATH } = require("../constants/products.config");
     const startedAt = new Date().toISOString();
 
     const loaded = await loadProductsFromExcel(PRODUCTS_EXCEL_PATH);
-    const purchasesReadResult = purchasesImportService.readPurchasesCurveRows(PURCHASES_CURVE_EXCEL_PATH);
+    stage("leitura e validacao de Produtos");
+    const purchasesReadResult = await purchasesImportService.readPurchasesCurveRows(PURCHASES_CURVE_EXCEL_PATH);
+    stage("leitura da Curva");
 
     const unifiedProducts = [];
     const unifiedProductsByKey = new Map();
@@ -406,6 +421,8 @@ async function synchronizeDatabaseExcel() {
         }
     }
 
+    stage("unificacao em memoria");
+
     const unionKeys = new Set();
 
     for (const product of unifiedProducts) {
@@ -428,6 +445,8 @@ async function synchronizeDatabaseExcel() {
         deactivateMissing: true
     });
 
+    stage("gravacao de Produtos no banco");
+
     let purchasesResult = null;
     let purchasesWarning = null;
 
@@ -439,6 +458,8 @@ async function synchronizeDatabaseExcel() {
         purchasesWarning = "Produtos sincronizados, mas houve falha ao sincronizar compras: " + purchasesError.message;
     }
 
+    stage("gravacao da Curva no banco");
+
     let quarantineResult = null;
     let quarantineWarning = null;
 
@@ -447,6 +468,8 @@ async function synchronizeDatabaseExcel() {
     } catch (quarantineError) {
         quarantineWarning = "Produtos sincronizados, mas houve falha ao atualizar a quarentena: " + quarantineError.message;
     }
+
+    stage("quarentena");
 
     const warning = [correctionsWarning, purchasesWarning, quarantineWarning]
         .filter(Boolean)

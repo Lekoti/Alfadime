@@ -1,11 +1,22 @@
 const path = require("node:path");
+const fs = require("node:fs");
 const XLSX = require("xlsx");
 const repository = require("./purchases.repository");
 const { getEffectiveCurve } = require("./purchases-calculation.service");
 const { calculateRecentAverages } = require("./purchases-averages");
 
+const headerCache = new Map();
+
 function normalizeHeader(value) {
-    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+    const text = String(value || "");
+    let normalized = headerCache.get(text);
+
+    if (normalized === undefined) {
+        normalized = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "").trim();
+        headerCache.set(text, normalized);
+    }
+
+    return normalized;
 }
 
 function normalizeText(value) {
@@ -48,13 +59,26 @@ function normalizeNullableNumber(value) {
     return number > 0 ? number : null;
 }
 
-function findColumn(row, candidates) {
-    const lookup = {};
+const rowLookupCache = new WeakMap();
 
-    for (const key of Object.keys(row)) {
-        lookup[normalizeHeader(key)] = key;
+function getRowLookup(row) {
+    let lookup = rowLookupCache.get(row);
+
+    if (!lookup) {
+        lookup = {};
+
+        for (const key of Object.keys(row)) {
+            lookup[normalizeHeader(key)] = key;
+        }
+
+        rowLookupCache.set(row, lookup);
     }
 
+    return lookup;
+}
+
+function findColumn(row, candidates) {
+    const lookup = getRowLookup(row);
     for (const candidate of candidates) {
         const key = lookup[normalizeHeader(candidate)];
 
@@ -136,8 +160,12 @@ function mapCurveRow(row) {
     };
 }
 
-function readPurchasesCurveRows(filePath) {
-    const workbook = XLSX.readFile(filePath, { cellDates: false, raw: false });
+async function readPurchasesCurveRows(filePath) {
+    const t0 = performance.now();
+    const fileBuffer = await fs.promises.readFile(filePath);
+    const t1 = performance.now();
+    const workbook = XLSX.read(fileBuffer, { type: "buffer", cellDates: false, raw: false });
+    const t2 = performance.now();
     const sheetName = workbook.SheetNames[0];
 
     if (!sheetName) {
@@ -145,7 +173,10 @@ function readPurchasesCurveRows(filePath) {
     }
 
     const sourceRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: null, raw: false });
+    const t3 = performance.now();
     const products = sourceRows.map(mapCurveRow).filter((item) => item !== null).map((item) => calculateRecentAverages(item));
+    const t4 = performance.now();
+    console.log(`[CURVA] arquivo ${Math.round(t1 - t0)} ms | parse ${Math.round(t2 - t1)} ms | linhas ${Math.round(t3 - t2)} ms | mapeamento ${Math.round(t4 - t3)} ms | ${sourceRows.length} linhas`);
 
     return {
         sheetName,
@@ -154,8 +185,8 @@ function readPurchasesCurveRows(filePath) {
     };
 }
 
-function synchronizePurchasesCurveExcel(filePath, preloadedRead = null) {
-    const { sheetName, totalRows, products } = preloadedRead || readPurchasesCurveRows(filePath);
+async function synchronizePurchasesCurveExcel(filePath, preloadedRead = null) {
+    const { sheetName, totalRows, products } = preloadedRead || await readPurchasesCurveRows(filePath);
     const importHistory = repository.createImportHistory({
         sourcefilename: path.basename(filePath),
         sourcefilepath: filePath,

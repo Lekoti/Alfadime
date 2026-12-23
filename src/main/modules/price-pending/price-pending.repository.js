@@ -12,7 +12,8 @@ const EDITABLE_COLUMNS = [
 ];
 
 const EXTERNAL_COLUMNS = EDITABLE_COLUMNS.filter((column) => column !== "laboratory" && column !== "observation");
-const VALID_BRANCHES = ["DPR", "AMS", "DMT", "DMS", "DSC"];
+const { BRANCH_KEYS } = require("../../config/branches.config");
+const VALID_BRANCHES = [...BRANCH_KEYS];
 let industryGlobalCodeMapCache = null;
 let industryGlobalCodeMapCacheAt = 0;
 let industryGlobalCodeMapCacheVersion = null;
