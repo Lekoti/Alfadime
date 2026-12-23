@@ -9,13 +9,7 @@ const purchasesImportService = require("../../purchases/purchases-import.service
 const { PRODUCT_CATALOG_FIELDS, PRODUCT_CATALOG_IMPORT_COLUMNS, PRODUCT_CATALOG_REQUIRED_HEADERS } = require("../constants/products.constants");
 const { normalizeProductCatalogRow, validateProductCatalogRow } = require("../mappers/products-import.mapper");
 
-let PURCHASES_CURVE_EXCEL_PATH;
-
-try {
-    ({ PURCHASES_CURVE_EXCEL_PATH } = require("../../purchases/purchases.config"));
-} catch (error) {
-    PURCHASES_CURVE_EXCEL_PATH = "\\\\\\\\10.0.0.20\\Compras\\1.COMPRAS\\SAULO\\ALFADIME\\CURVA COMPRAS\\CURVA COMPRAS.xlsx";
-}
+const { PURCHASES_CURVE_EXCEL_PATH } = require("../../purchases/purchases.config");
 
 function normalizeHeader(value) {
     return String(value || "").trim().replace(/\s+/g, " ");
