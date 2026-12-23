@@ -1,9 +1,7 @@
 import {PRICE_SOURCES} from "../constants/merchandise-purchases.constants";
+import {BRANCH_LIST} from "../../../shared/constants/branches.constants";
 
-export const COMPANY_BRANCHES={
-    "DIMEBRAS PR":"DPR","ALFAMED MS":"AMS","DIMEBRAS MT":"DMT","DIMEBRAS MS":"DMS","DIMEBRAS SC":"DSC",
-    "DPR":"DPR","AMS":"AMS","DMT":"DMT","DMS":"DMS","DSC":"DSC","1":"DPR","2":"AMS","3":"DMT","5":"DMS","6":"DSC"
-};
+export const COMPANY_BRANCHES=Object.fromEntries(BRANCH_LIST.flatMap(branch=>[[branch.name,branch.key],[branch.key,branch.key],[branch.code,branch.key]]));
 
 export function normalizeCode(value){
     const valueText=String(value??"").trim();

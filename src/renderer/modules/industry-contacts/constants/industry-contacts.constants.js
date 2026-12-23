@@ -1,3 +1,5 @@
+import { BRANCH_KEYS } from "../../../shared/constants/branches.constants";
+
 export const EMPTY_INDUSTRY_CONTACT_FORM = {
     id: "",
     laboratory_name: "",
@@ -10,13 +12,7 @@ export const EMPTY_INDUSTRY_CONTACT_FORM = {
     cargo: ""
 };
 
-export const INDUSTRY_CONTACT_BRANCHES = [
-    "DPR",
-    "AMS",
-    "DMT",
-    "DMS",
-    "DSC"
-];
+export const INDUSTRY_CONTACT_BRANCHES = [...BRANCH_KEYS];
 
 export const INDUSTRY_CONTACT_EXPORT_COLUMNS = [
     { key: "last_prices_charge_at", label: "Últ. cobrança de preços", width: 24, defaultSelected: true },
