@@ -25,7 +25,7 @@ Data: 22/12/2026 | Base auditada: main | Plano executado por fases em branches p
 | P-17 | Media | Filial em 3 formatos com normalizadores duplicados | varios | Parcial (PR #7 e PR #9): modulo unico src/main/config/branches.config.js (toBranchKey, toBranchName, isValidBranchKey, BRANCH_KEYS) usado por nf-import, purchases, product-audit-notifications, app.config, contatos e Preco e Pendencias; fora do escopo: renderer e email-spreadsheet-processor.service.js |
 | P-18 | Baixa | Medias 3/6 meses incluem mes parcial | purchases-import.service.js | Corrigido (fix/produtos-fase5): purchases-averages.js usa so meses fechados (a partir do mes anterior); media de 12 meses preservada |
 | P-19 | Baixa | Caminho da curva em 4 lugares; barras extras em products.ipc.js | products.ipc.js | Corrigido (fix/produtos-fase5): caminho unico em purchases.config.js, importado por products.ipc.js, purchases.ipc.js e products-import.service.js |
-| P-20 | Baixa | Testes por regex no codigo-fonte | tests/products-regression.cjs | Parcial (fix/produtos-fase5): novos testes de comportamento em tests/phase5-regression.cjs (medias, CSV); testes por regex existentes mantidos como guarda estrutural |
+| P-20 | Baixa | Testes por regex no codigo-fonte | tests/products-regression.cjs | Corrigido (fix/produtos-fase5 e fix/produtos-fase7): testes de comportamento em tests/phase5-regression.cjs (medias, CSV) e tests/phase7-regression.cjs (sincronizacao, desativacao com trava de 70% e quarentena, com SQLite em memoria e migracoes reais); regex mantidos so como guarda estrutural de IPC, renderer, codigo morto e flags da importacao |
 | P-21 | Baixa | CSV de correcoes sem protecao de formula | products-corrections-single-export.service.js | Corrigido (fix/produtos-fase5): csv.utils.js prefixa apostrofo em texto iniciado por =, +, -, @, TAB ou CR; numeros preservados |
 | P-22 | Baixa | xlsx 0.18.5 com CVE-2023-30533 e CVE-2024-22363 | package.json | Corrigido (fix/produtos-fase5): xlsx 0.20.3 via CDN SheetJS; vulnerabilidades restantes do npm audit estao em outras dependencias (nodemailer/mailparser, react-router, electron-updater, exceljs) |
 
@@ -41,6 +41,7 @@ Data: 22/12/2026 | Base auditada: main | Plano executado por fases em branches p
 | 4 | P-13 | Leitura unica da curva | PR #6 (mergeado) |
 | 4 | P-17 | Padronizar filial | PR #7 (mergeado) |
 | 5 | P-18 a P-22 | Higiene | fix/produtos-fase5 |
-| 6 | P-13, P-17 | Leitura assincrona, desempenho da sincronizacao e filiais no main | PR #9 |
+| 6 | P-13, P-17 | Leitura assincrona, desempenho da sincronizacao e filiais no main | PR #9 (mergeado) |
+| 7 | P-20 | Testes de comportamento da sincronizacao | fix/produtos-fase7 |
 
 Regras: um commit por fase; build e teste local antes de commit/push; nenhum codigo sem autorizacao; ler o arquivo completo no GitHub (espelho do VS Code) antes de editar.
