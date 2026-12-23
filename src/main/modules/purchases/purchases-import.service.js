@@ -1,4 +1,5 @@
 const path = require("node:path");
+const fs = require("node:fs");
 const XLSX = require("xlsx");
 const repository = require("./purchases.repository");
 const { getEffectiveCurve } = require("./purchases-calculation.service");
@@ -136,8 +137,9 @@ function mapCurveRow(row) {
     };
 }
 
-function readPurchasesCurveRows(filePath) {
-    const workbook = XLSX.readFile(filePath, { cellDates: false, raw: false });
+async function readPurchasesCurveRows(filePath) {
+    const fileBuffer = await fs.promises.readFile(filePath);
+    const workbook = XLSX.read(fileBuffer, { type: "buffer", cellDates: false, raw: false });
     const sheetName = workbook.SheetNames[0];
 
     if (!sheetName) {
@@ -154,8 +156,8 @@ function readPurchasesCurveRows(filePath) {
     };
 }
 
-function synchronizePurchasesCurveExcel(filePath, preloadedRead = null) {
-    const { sheetName, totalRows, products } = preloadedRead || readPurchasesCurveRows(filePath);
+async function synchronizePurchasesCurveExcel(filePath, preloadedRead = null) {
+    const { sheetName, totalRows, products } = preloadedRead || await readPurchasesCurveRows(filePath);
     const importHistory = repository.createImportHistory({
         sourcefilename: path.basename(filePath),
         sourcefilepath: filePath,
