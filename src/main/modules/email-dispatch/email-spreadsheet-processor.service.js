@@ -1,6 +1,7 @@
 ﻿const fs = require("node:fs");
 const path = require("node:path");
 const XLSX = require("xlsx");
+const { BRANCH_KEYS } = require("../../config/branches.config");
 const {
     BRANCH_TO_COMPANY,
     PRICE_DESTINATION
@@ -652,13 +653,7 @@ function getProcessingYear(date) {
 }
 
 function uniqueSorted(values) {
-    const branchOrder = [
-        "DPR",
-        "AMS",
-        "DMT",
-        "DMS",
-        "DSC"
-    ];
+    const branchOrder = BRANCH_KEYS;
 
     const unique = [...new Set(values.filter(Boolean))];
 

@@ -1,10 +1,6 @@
-﻿export const BRANCHES = [
-    "DPR",
-    "AMS",
-    "DMT",
-    "DMS",
-    "DSC"
-];
+﻿import { BRANCH_KEYS } from "../../../shared/constants/branches.constants";
+
+export const BRANCHES = [...BRANCH_KEYS];
 
 
 export const COLUMN_GROUPS = [
