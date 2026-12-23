@@ -1,13 +1,22 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const {
     BRANCH_LIST,
+    BRANCH_KEYS,
     BRANCH_NAMES_BY_KEY,
     toBranchKey,
     toBranchName,
     isValidBranchKey
 } = require("../src/main/config/branches.config");
+
+const root = path.resolve(__dirname, "..");
+
+function read(rel) {
+    return fs.readFileSync(path.join(root, rel), "utf8");
+}
 
 test("P-17: aceita sigla, nome, codigo e pasta", () => {
     assert.equal(toBranchKey("DPR"), "DPR");
@@ -42,4 +51,21 @@ test("P-17: isValidBranchKey so aceita siglas", () => {
     assert.equal(isValidBranchKey("dsc"), true);
     assert.equal(isValidBranchKey("DIMEBRAS SC"), false);
     assert.equal(isValidBranchKey(""), false);
+});
+
+test("P-17: BRANCH_KEYS segue a ordem oficial das filiais", () => {
+    assert.deepEqual(BRANCH_KEYS, ["DPR", "AMS", "DMT", "DMS", "DSC"]);
+});
+
+test("P-17: lista de siglas nao e mais repetida nos modulos de contatos e preco/pendencias", () => {
+    for (const rel of [
+        "src/main/modules/industry-contacts/contacts-charge-policy.js",
+        "src/main/modules/price-pending/price-pending.repository.js",
+        "src/main/modules/price-pending/price-pending-price-content.service.js"
+    ]) {
+        const source = read(rel);
+
+        assert.doesNotMatch(source, /\["DPR", "AMS", "DMT", "DMS", "DSC"\]/);
+        assert.match(source, /branches\.config/);
+    }
 });

@@ -11,6 +11,8 @@ const BRANCH_LIST = [
     { folder: "0006", code: "6", key: "DSC", name: "DIMEBRAS SC", cnpj: "42545039000134" }
 ];
 
+const BRANCH_KEYS = BRANCH_LIST.map((branch) => branch.key);
+
 const BRANCH_NAMES_BY_KEY = Object.fromEntries(
     BRANCH_LIST.map((branch) => [branch.key, branch.name])
 );
@@ -48,6 +50,7 @@ function isValidBranchKey(value) {
 
 module.exports = {
     BRANCH_LIST,
+    BRANCH_KEYS,
     BRANCH_NAMES_BY_KEY,
     toBranchKey,
     toBranchName,
