@@ -309,6 +309,8 @@ function initializeDatabase() {
 
 
         database.pragma("foreign_keys = ON");
+        database.pragma("cache_size = -65536");
+        database.pragma("temp_store = MEMORY");
 
 
 
