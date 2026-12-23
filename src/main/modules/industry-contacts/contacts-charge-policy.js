@@ -1,5 +1,6 @@
 const WAIT_MS = 48 * 60 * 60 * 1000;
-const VALID_BRANCHES = new Set(["DPR", "AMS", "DMT", "DMS", "DSC"]);
+const { BRANCH_KEYS } = require("../../config/branches.config");
+const VALID_BRANCHES = new Set(BRANCH_KEYS);
 function normalizeBranch(value) {
     return String(value || "")
         .replace(/[\u00A0\u2007\u202F]/g, " ")

@@ -16,7 +16,8 @@ const {
     getPricePendingDatabase
 } = require("./price-pending.database");
 
-const VALID_BRANCHES = new Set(["DPR", "AMS", "DMT", "DMS", "DSC"]);
+const { BRANCH_KEYS } = require("../../config/branches.config");
+const VALID_BRANCHES = new Set(BRANCH_KEYS);
 
 function normalizeCode(value) {
     const text = String(value ?? "").trim();
